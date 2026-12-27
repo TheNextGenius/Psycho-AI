@@ -1,6 +1,12 @@
 # Continue Psycho
 
-App release 1.3.0 uses the name Psycho for the app and assistant. Reserve Psycho 1.1 for the default model. Existing chat labels migrate on load. The underlying model is unchanged. Keep the default path usable without an API key. New accounts can start from this file, the README and the Git history. No previous chat is needed.
+App release 1.4.0 uses the name Psycho for the app and assistant. Reserve Psycho 1.1 for the default model. Existing chat labels migrate on load. An optional 1.7B GGUF is available through `npm run model:large`. The 0.6B starter stays the default. Keep the default path usable without an API key. New accounts can start from this file, the README and the Git history. No previous chat is needed.
+
+## Voice and user control
+
+- `character.js` defines the model voice. `public/voice.js` handles exact greeting, identity and memory prompts. Keep answers direct, with restraint on sensitive subjects. Keep calculations, copied code and source text intact.
+- `public/data.js` upgrades old attachments in memory. Validated version 2 snapshots replace saved chats in one local storage write. `psycho.memory` is a separate, explicit user note. Never include it in external lookups.
+- `eval/models.js` compares the installed variants. Read the README for measurements and limitations.
 
 ## Where things live
 
@@ -12,6 +18,6 @@ App release 1.3.0 uses the name Psycho for the app and assistant. Reserve Psycho
 
 ## Next milestones
 
-1. **v1.4 — Larger workloads.** Evaluate larger open models for accuracy, speed and RAM. Add multi-file projects and a storage migration with rollback tests.
+1. **v1.5 — Reliability.** Extend the benchmark with held-out questions, measure response style and grounding, and improve exact-format adherence. Add tests for contradictions between files and allow users to select specific passages.
 
 Before tagging each milestone, run all three test commands and exercise chat, stop, file Q&A and backup restore in a browser. Update this file with what changed and what remains. Never commit a chat export, credentials or model weights.

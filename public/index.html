@@ -16,6 +16,7 @@
     <p class="label">Recent</p>
     <nav id="recent" aria-label="Recent chats"></nav>
     <div class="tools">
+      <button id="memory" data-icon="memory">Memory</button>
       <button id="backups" data-icon="box">Chat backups</button>
       <button id="settings" data-icon="settings">Settings</button>
     </div>
@@ -38,10 +39,10 @@
       <section id="thread" hidden aria-label="Conversation"></section>
       <div id="bottom">
         <form>
-          <div id="attachment" hidden><span data-icon="file"></span><span id="filename"></span><button class="icon" id="remove" type="button" aria-label="Remove file" data-icon="x"></button></div>
+          <div id="attachment" hidden></div>
           <textarea rows="1" id="prompt" maxlength="6000" placeholder="Ask Psycho anything..." aria-label="Message Psycho"></textarea>
           <div class="controls">
-            <button type="button" id="attach" title="Attach a text or Markdown file" data-icon="clip" aria-label="Attach file"></button>
+            <button type="button" id="attach" title="Attach up to three text files" data-icon="clip" aria-label="Attach file"></button>
             <span class="divider"></span>
             <button type="button" id="length" data-icon="sliders" title="Switch between concise and detailed replies"><span>Concise</span></button>
             <button type="button" id="calculator" data-icon="calculator" aria-label="Calculator" title="Calculator" aria-pressed="false"><span>Calculate</span></button>
@@ -51,9 +52,9 @@
         </form>
         <div id="ideas">
           <button data-icon="code">Write code</button>
-          <button data-icon="bulb">Brainstorm</button>
-          <button data-icon="book">Explain a topic</button>
-          <button data-icon="plan">Make a plan</button>
+          <button data-icon="bulb">Plot ideas</button>
+          <button data-icon="book">Break it down</button>
+          <button data-icon="plan">Build a plan</button>
         </div>
       </div>
     </div>
@@ -61,7 +62,7 @@
   </main>
   <dialog><div class="title"><h2></h2><button class="icon" id="close" data-icon="x" aria-label="Close dialog"></button></div><div id="content"></div></dialog>
   <div id="toast" role="status" hidden></div>
-  <input type="file" id="file" accept=".txt,.md,.csv,.json" hidden>
+  <input type="file" multiple id="file" accept=".txt,.md,.csv,.json" hidden>
   <input type="file" id="restore" accept=".json" hidden>
 </body>
 </html>

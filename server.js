@@ -6,6 +6,7 @@ const routes = new Map([
   ['/', ['index.html', 'text/html']],
   ['/calculator.js', ['calculator.js', 'text/javascript']],
   ['/wikipedia.js', ['wikipedia.js', 'text/javascript']],
+  ['/voice.js', ['voice.js', 'text/javascript']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/data.js', ['data.js', 'text/javascript']],
   ['/search.js', ['search.js', 'text/javascript']],
@@ -22,6 +23,7 @@ const validText = (x, n) => typeof x === 'string' && x.trim() && x.length <= n;
 
 export function validRequest(data, models) {
   return models.some(m => m.id === data?.id) && validText(data.question, 6000) &&
+    (data.memory === undefined || (typeof data.memory === 'string' && data.memory.length <= 600)) &&
     typeof data.detailed === 'boolean' && Array.isArray(data.history) && data.history.length <= 8 &&
     data.history.every(turn => Array.isArray(turn) && turn.length === 2 &&
       turn.every(s => validText(s, 12000))) &&

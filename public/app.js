@@ -1,10 +1,12 @@
 import { calculate, isArithmetic } from './calculator.js';
 import { lookupWikipedia } from './wikipedia.js';
-import { indexDocument } from './search.js';
-import { parseBackup, starterModel } from './data.js';
+import { directAnswer } from './voice.js';
+import { indexFiles } from './search.js';
+import { parseBackup, starterModel, serialize, saveChats, maxFiles } from './data.js';
 
 const $ = selector => document.querySelector(selector);
 const icons = {
+  memory:'M5 3h14v18l-7-5-7 5zM9 8h6m-6 4h4',
   external:'M6 18 18 6M7 6h11v11',
   calculator:'M5 2h14v20H5zM8 5h8v4H8zM8 13h.1M12 13h.1M16 13h.1M8 17h.1M12 17h.1M16 17h.1',
   globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18',
@@ -72,16 +74,17 @@ function modal(title) {
 }
 $('#close').onclick = () => dialog.close();
 dialog.onclick = e => { if (e.target === dialog && !dialog.matches(':hover')) dialog.close(); };
-function serialize(items) { return JSON.stringify({ version: 1, chats: items }); }
+let storageBlocked = false;
 function save(items = chats) {
-  localStorage.setItem('psycho', serialize(items));
+  if (storageBlocked) throw Error('Unreadable chat archive.');
+  saveChats(localStorage, items);
 }
 function persist() {
   try { save(); }
-  catch { notify('Storage full. Export a backup before leaving this page.'); }
+  catch { notify('Chats not saved. Export a backup before leaving this page.'); }
 }
 try { if (localStorage.psycho) chats = parseBackup(localStorage.psycho); }
-catch { notify('Cannot read saved chats. Check your backup.'); }
+catch { storageBlocked = true; notify('Saved chats are unreadable. Original storage left untouched.'); }
 
 function menu(parent, items) {
   parent.replaceChildren();
@@ -92,7 +95,7 @@ function menu(parent, items) {
     button(row, title, () => select(item)).title = title;
     const remove = button(row, '', () => {
       if (request) return notify('Stop the reply before deleting a chat.');
-      if (!confirm('Delete this chat and its attached file from this browser?')) return;
+      if (!confirm('Delete this chat and its files from this browser?')) return;
       chats = chats.filter(c => c !== item);
       persist();
       dialog.close();
@@ -105,8 +108,25 @@ function menu(parent, items) {
 }
 
 function attachment() {
-  $('#attachment').hidden = !chat.file;
-  $('#filename').textContent = chat.file?.name || '';
+  const box = $('#attachment');
+  box.replaceChildren();
+  box.hidden = !chat.files?.length;
+  for (const file of chat.files || []) {
+    const chip = add(box, 'div', '', 'file-chip');
+    icon(chip, 'file');
+    add(chip, 'span', file.name).title = file.name;
+    const remove = button(chip, '', () => {
+      clearSearch();
+      chat.files = chat.files.filter(f => f !== file);
+      attachment();
+      if (chat.turns.length) persist();
+    }, 'x');
+    remove.type = 'button';
+    remove.disabled = Boolean(request);
+    if (file === chat.files[0]) remove.id = 'remove';
+    remove.className = 'icon';
+    remove.setAttribute('aria-label', 'Remove ' + file.name);
+  }
 }
 function resize() {
   input.style.height = 'auto';
@@ -124,11 +144,25 @@ function select(item = { turns: [] }) {
   render();
   input.focus();
 }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); notify('Copied'); }
+  catch { notify('Clipboard unavailable. Select the answer to copy it.'); }
+}
+
 function format(parent, text) {
   parent.replaceChildren();
   text.split('```').forEach((section, index) => {
-    if (index % 2) add(parent, 'pre', section.replace(/^[\w+#.-]*\n/, ''));
-    else section.split('**').forEach((part, i) => add(parent, i % 2 ? 'strong' : 'span', part));
+    if (index % 2) {
+      const header = section.match(/^([\w+#.-]{0,32})\r?\n/);
+      const code = section.slice(header?.[0].length ?? 0);
+      const block = add(parent, 'div', '', 'code-block');
+      const bar = add(block, 'div', '', 'code-bar');
+      add(bar, 'span', header?.[1] || 'Code');
+      button(bar, 'Copy code', () => copyText(code), 'copy');
+      add(block, 'pre', code);
+    } else {
+      section.split('**').forEach((part, i) => add(parent, i % 2 ? 'strong' : 'span', part));
+    }
   });
 }
 function render() {
@@ -143,19 +177,26 @@ function render() {
   for (const turn of chat.turns) {
     const article = add(thread, 'article');
     add(article, 'div', turn.question, 'question');
-    const author = add(article, 'div', 'Psycho', 'author');
+    const author = add(article, 'div', '', 'author');
+    add(author, 'span', 'Psycho', 'signature');
     const img = new Image(24, 24);
     img.src = '/mark.svg';
     img.alt = '';
     author.prepend(img);
-    if (turn.tool) add(author, 'small', turn.tool === 'wiki' ? 'Wikipedia' : 'Calculator');
+    if (turn.tool) add(author, 'small', turn.tool === 'wiki' ? 'Wikipedia' : 'The math', 'stamp');
+    else if (turn.excerpts.length) add(author, 'small', 'File analysis', 'stamp');
+    else if (turn.reply.includes('```')) add(author, 'small', 'Code', 'stamp');
     else if (turn.model !== starterModel.name) add(author, 'small', turn.model);
     const reply = add(article, 'div', '', 'answer');
     if (request && turn === chat.turns.at(-1)) {
-      reply.textContent = 'Thinking…';
+      reply.textContent = 'Working the angles…';
       continue;
     }
-    format(reply, turn.reply);
+    if (turn.tool === 'calculator' && turn.reply) {
+      reply.classList.add('result');
+      add(reply, 'span', '=', 'equals');
+      add(reply, 'strong', turn.reply);
+    } else format(reply, turn.reply);
     if (turn.note) add(article, 'small', turn.note);
     if (turn.pageIds?.length) {
       const links = add(article, 'div', '', 'references');
@@ -169,7 +210,7 @@ function render() {
     }
     if (turn.excerpts.length) {
       const details = add(article, 'details');
-      add(details, 'summary', 'Source excerpts · ' + turn.excerpts.length);
+      add(details, 'summary', 'Evidence · ' + turn.excerpts.length);
       details.ontoggle = () => {
         if (!details.open) return;
         const top = details.getBoundingClientRect().top;
@@ -190,10 +231,7 @@ function render() {
       });
     }
     const actions = add(article, 'div', '', 'actions');
-    if (turn.reply) button(actions, 'Copy', async () => {
-      try { await navigator.clipboard.writeText(turn.reply); notify('Copied'); }
-      catch { notify('Clipboard unavailable. Select the answer to copy it.'); }
-    }, 'copy');
+    if (turn.reply) button(actions, 'Copy', () => copyText(turn.reply), 'copy');
     if (turn === chat.turns.at(-1)) button(actions, 'Retry', () => submitQuestion(turn.question, turn.tool, true), 'retry');
   }
   stage.scrollTop = stage.scrollHeight;
@@ -246,6 +284,44 @@ $('#settings').onclick = () => {
   });
   add(content, 'p', 'Psycho · Local inference. The model can make mistakes. Wikipedia searches require confirmation each time.');
 };
+function readMemory() {
+  return (localStorage.getItem('psycho.memory') || '').slice(0, 600).trim();
+}
+function memoryStatus() {
+  $('#memory').classList.toggle('saved', Boolean(readMemory()));
+}
+memoryStatus();
+$('#memory').onclick = () => {
+  modal('Memory');
+  add(content, 'p', 'What should I keep on record? These notes stay in this browser and guide ordinary chats. I leave them out of file and Wikipedia requests.');
+  const notes = add(content, 'textarea');
+  notes.id = 'notes';
+  notes.maxLength = 600;
+  notes.rows = 5;
+  notes.value = readMemory();
+  notes.placeholder = 'Call me Alex. I prefer Python and short explanations.';
+  notes.setAttribute('aria-label', 'Memory notes');
+  const count = add(content, 'small');
+  notes.oninput = () => { count.textContent = notes.value.length + ' / 600'; };
+  notes.oninput();
+  const warning = add(content, 'p', 'Keep secrets out. Clearing memory won’t erase past answers. Notes are separate from chat backups.');
+  const storeNotes = value => {
+    try {
+      if (value) localStorage.setItem('psycho.memory', value);
+      else localStorage.removeItem('psycho.memory');
+    } catch {
+      warning.textContent = 'No space left. Your previous memory is unchanged.';
+      return;
+    }
+    memoryStatus();
+    dialog.close();
+    document.body.classList.remove('open');
+    notify(value ? 'On record. I’ll keep it in mind.' : 'Memory cleared.');
+  };
+  button(content, 'Save memory', () => storeNotes(notes.value.trim()), 'memory');
+  button(content, 'Clear memory', () => storeNotes(''), 'trash').disabled = !readMemory();
+  notes.focus();
+};
 $('#backups').onclick = () => {
   modal('Chat backups');
   add(content, 'p', 'Move conversations between browsers. The JSON file contains your messages and attached text in plain text. Keep it private.');
@@ -281,26 +357,33 @@ $('#restore').onchange = async e => {
 
 $('#attach').onclick = () => $('#file').click();
 $('#file').onchange = async e => {
-  const file = e.target.files[0];
+  const files = Array.from(e.target.files);
   e.target.value = '';
-  if (!file) return;
-  if (file.size > 200000 || !/\.(txt|md|csv|json)$/i.test(file.name)) return notify('Choose a TXT, MD, CSV or JSON file up to 200 KB.');
+  if (!files.length) return;
   const target = chat;
-  const text = await file.text();
-  if (!text.trim() || text.includes('\0')) return notify('Choose a nonempty text file.');
-  if (target !== chat || request) return;
+  const existing = chat.files || [];
+  if (existing.length + files.length > maxFiles) return notify('Three files at a time. Remove one to make room.');
+  if (new Set([...existing, ...files].map(f => f.name)).size !== existing.length + files.length) {
+    return notify('Two files have the same name. Rename one first.');
+  }
+  if (files.some(f => f.size > 200000 || !/\.(txt|md|csv|json)$/i.test(f.name))) {
+    return notify('Choose TXT, MD, CSV or JSON files up to 200 KB each.');
+  }
+  const batch = [];
+  try {
+    for (const file of files) {
+      const text = await file.text();
+      if (!text.trim() || text.includes('\0')) return notify('Choose nonempty text files.');
+      batch.push({ name:file.name, text });
+    }
+  } catch { return notify('Couldn’t read that file. Try again.'); }
+  if (target !== chat || request || (chat.files && chat.files !== existing)) return;
   clearSearch();
   setTool(null);
-  chat.file = { name: file.name, text };
+  chat.files = [...existing, ...batch];
   attachment();
   if (chat.turns.length) persist();
   input.focus();
-};
-$('#remove').onclick = () => {
-  clearSearch();
-  delete chat.file;
-  attachment();
-  if (chat.turns.length) persist();
 };
 const ideas = [
   'Write a Python function that removes duplicates from a list while preserving order.',
@@ -322,6 +405,9 @@ $('#choose').onclick = () => {
   models.forEach(item => button(content, (item === model ? '✓ ' : '') + item.name, () => {
     choose(item); localStorage.model = item.id; dialog.close();
   }));
+  if (!models.some(m => m.id === 'psycho-1.1-large.gguf')) {
+    add(content, 'p', 'Want more headroom? Run npm run model:large in the project folder for the optional 1.7B model (1.11 GB). Restart Psycho after installation.');
+  }
   add(content, 'p', 'To add a model, place a trusted chat GGUF file in the models folder and restart Psycho.');
 };
 async function connect() {
@@ -344,7 +430,7 @@ function clearSearch() {
   searchWorker = undefined;
 }
 
-async function searchFile(text, question, signal) {
+async function searchFiles(files, question, signal) {
   try {
     searchWorker ??= new Worker('/search-worker.js', { type: 'module' });
     const hits = await new Promise((resolve, reject) => {
@@ -357,7 +443,7 @@ async function searchFile(text, question, signal) {
       };
       searchWorker.onmessage = event => finish(event.data);
       searchWorker.onerror = () => finish(null);
-      searchWorker.postMessage({ text, question });
+      searchWorker.postMessage({ files, question });
     });
     if (hits) return hits;
   } catch {
@@ -365,7 +451,7 @@ async function searchFile(text, question, signal) {
   }
   clearSearch();
   notify('Semantic search unavailable. Using keywords.');
-  return indexDocument(text)(question);
+  return indexFiles(files)(question);
 }
 
 let tool = null;
@@ -382,7 +468,7 @@ function setTool(next) {
 }
 for (const key of ['calculator', 'wiki']) {
   $('#' + key).onclick = () => {
-    if (chat.file) return notify('Remove the attachment before switching tools.');
+    if (chat.files?.length) return notify('Remove attached files before switching tools.');
     setTool(tool === key ? null : key);
     input.focus();
   };
@@ -390,7 +476,7 @@ for (const key of ['calculator', 'wiki']) {
 
 function submitQuestion(question, selected, retry = false) {
   if (!question || request) return input.focus();
-  if (!selected && !chat.file && isArithmetic(question)) selected = 'calculator';
+  if (!selected && !chat.files?.length && isArithmetic(question)) selected = 'calculator';
   if (selected !== 'wiki') return generate(question, selected, retry);
   if (question.length > 300) return notify('Shorten the Wikipedia query to 300 characters.');
   modal('Search Wikipedia?');
@@ -419,49 +505,57 @@ async function generate(question, selected, retry) {
   if (!retry) { input.value = ''; setTool(null); resize(); }
   const send = $('#send');
   request = new AbortController();
-  $('#attach').disabled = $('#remove').disabled = true;
+  $('#attach').disabled = true;
   icon(send, 'stop');
   send.setAttribute('aria-label', 'Stop reply');
   render();
   const output = $('article:last-child .answer');
   let complete = false;
   try {
+    const memory = !selected && !chat.files?.length ? readMemory() : '';
+    if (!selected && !chat.files?.length) {
+      turn.reply = directAnswer(question, turn.model, memory);
+      if (turn.reply) return;
+    }
     if (selected === 'calculator') {
       turn.reply = calculate(question);
       return;
     }
     if (selected === 'wiki') {
-      output.textContent = 'Searching Wikipedia…';
+      output.textContent = 'Tracing sources on Wikipedia…';
       const pages = await lookupWikipedia(question, request.signal);
       if (!pages.length) {
-        turn.reply = 'No Wikipedia article summaries found. Try a different topic.';
+        turn.reply = 'That trail went cold. Try a more specific Wikipedia topic.';
         return;
       }
       turn.sources = pages.map(p => p.title);
       turn.pageIds = pages.map(p => p.id);
       excerpts.push(...pages.map(p => p.text));
       output.textContent = 'Reading Wikipedia excerpts…';
-    } else if (chat.file) {
-      output.textContent = 'Searching ' + chat.file.name + '…';
-      const hits = await searchFile(chat.file.text, question, request.signal);
+    } else if (chat.files?.length) {
+      output.textContent = chat.files.length === 1 ? 'Scanning ' + chat.files[0].name + '…' : 'Cross-checking ' + chat.files.length + ' files…';
+      const hits = await searchFiles(chat.files, question, request.signal);
       if (!hits.length) {
-        turn.reply = 'I couldn’t find a relevant passage in this file. Try different wording or remove the attachment for a general answer.';
+        turn.reply = 'I couldn’t find a match in the evidence. Give me a different phrase or remove the files for a general answer.';
         return;
       }
-      turn.sources = hits.map(({ first, last }) => chat.file.name +
+      turn.sources = hits.map(({ name, first, last }) => name +
         (first === last ? ' · Line ' + first : ' · Lines ' + first + '–' + last));
       excerpts.push(...hits.map(hit => hit.body));
       output.textContent = 'Reading ' + hits.length + (hits.length === 1 ? ' passage…' : ' passages…');
     }
     const prompt = selected === 'wiki'
       ? 'Briefly explain this topic based on the article summaries: ' + question : question;
-    const evidence = selected === 'wiki'
+    let evidence = selected === 'wiki'
       ? excerpts.map((text, i) => '[' + (i + 1) + '] ' + turn.sources[i].slice(0, 85) + '\n' + text)
       : excerpts;
+    if (!selected && chat.files?.length > 1) {
+      evidence = excerpts.map((body, i) => '[' + turn.sources[i] + '] ' + body);
+    }
     const response = await fetch('/chat', {
       method: 'POST', headers: { 'Content-Type':'application/json' },
       signal: request.signal, body: JSON.stringify({ id: selectedId, question: prompt, detailed: useDetail,
-        history: selected === 'wiki' ? [] : history, excerpts: evidence })
+        history: evidence.length ? [] : history, excerpts: evidence, memory })
     });
     if (!response.ok) throw Error(await response.text());
     let pending = '';
@@ -472,7 +566,7 @@ async function generate(question, selected, retry) {
         const event = JSON.parse(line);
         if (event.error) throw Error(event.error);
         if (event.done) complete = true;
-        if (event.limited) turn.note = 'Reply limit reached. Ask me to continue.';
+        if (event.limited) turn.note = 'I hit the reply limit. Say “continue” for the rest.';
         if (event.text) turn.reply += event.text;
       }
       const follow = stage.scrollHeight - stage.scrollTop - stage.clientHeight < 90;
@@ -484,7 +578,7 @@ async function generate(question, selected, retry) {
     turn.note = request.signal.aborted ? 'Reply stopped.' : error.message.slice(0, 500);
   } finally {
     request = null;
-    $('#attach').disabled = $('#remove').disabled = false;
+    $('#attach').disabled = false;
     icon(send, 'arrow');
     send.setAttribute('aria-label', 'Send message');
     persist();

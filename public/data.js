@@ -1,14 +1,32 @@
 export const starterModel = { id: 'psycho-1.1', name: 'Psycho 1.1' };
 
+export const maxFiles = 3;
+
+export function serialize(chats) {
+  return JSON.stringify({ version: 2, chats });
+}
+
+// Decode legacy data in memory. Replace the saved value only on a valid,
+// atomic setItem. A failed import or quota error leaves the old bytes intact.
+export function saveChats(storage, chats) {
+  const value = serialize(chats);
+  parseBackup(value);
+  storage.setItem('psycho', value);
+}
+
 export function parseBackup(json) {
   const backup = JSON.parse(json);
   const str = (x, max) => typeof x === 'string' && x.length <= max;
-  if (backup?.version !== 1 || !Array.isArray(backup.chats)) throw Error('Unknown backup format.');
+  if (![1, 2].includes(backup?.version) || !Array.isArray(backup.chats)) throw Error('Unknown backup format.');
   for (const chat of backup.chats) {
-    if (!Array.isArray(chat?.turns) || !chat.turns.length ||
-      (chat.file != null && (!str(chat.file.name, 255) || !str(chat.file.text, 200000)))) {
-      throw Error('Invalid chat.');
+    if (!Array.isArray(chat?.turns) || !chat.turns.length) throw Error('Invalid chat.');
+    if (backup.version === 1 && chat.file != null) {
+      chat.files = [chat.file];
+      delete chat.file;
     }
+    if (chat.file != null || (chat.files !== undefined && (!Array.isArray(chat.files) ||
+        chat.files.length > maxFiles || chat.files.some(f => !str(f?.name, 255) || !str(f.text, 200000)) ||
+        new Set(chat.files.map(f => f.name)).size !== chat.files.length))) throw Error('Invalid files.');
     for (const turn of chat.turns) {
       if (!str(turn?.question, 6000) || !str(turn.reply, 12000) || !str(turn.model, 255) ||
           !str(turn.note, 500) || !Array.isArray(turn.excerpts) ||

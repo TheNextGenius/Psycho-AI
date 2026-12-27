@@ -41,19 +41,29 @@ export function passages(text) {
 
 // Cache one index in a dedicated worker for follow-up questions on the same file.
 export function indexDocument(text, embed) {
-  const chunks = passages(text);
+  return buildIndex(passages(text), embed);
+}
+
+export function indexFiles(files, embed) {
+  const chunks = files.flatMap(file => passages(file.text).map(chunk => ({ ...chunk, name: file.name })));
+  return buildIndex(chunks, embed, files.length > 1);
+}
+
+function buildIndex(chunks, embed, multiple = false) {
   const counts = new Map();
   const vectors = new Map();
   const index = chunks.map(chunk => {
-    const words = terms(chunk.body);
+    const words = terms((chunk.name || '') + ' ' + chunk.body);
     for (const word of words) counts.set(word, (counts.get(word) || 0) + 1);
     if (embed && !vectors.has(chunk.body)) vectors.set(chunk.body, embed(chunk.body));
     return { chunk, words, vector: vectors.get(chunk.body) };
   });
   return question => {
     if (!chunks.length) return [];
+    const compare = multiple && /\b(compare|contrast|differences?|across|both|all files|versus|vs)\b/i.test(question);
     // An overview is intentionally sampled across the file, not a factual lookup.
     if (/\b(summarize|summarise|summary|overview|main points|key takeaways)\b/i.test(question)) {
+      if (multiple) return chunks.filter((c, i) => chunks.findIndex(p => p.name === c.name) === i).slice(0, 3);
       const n = chunks.length;
       return n <= 3 ? chunks : [chunks[0], chunks[Math.floor(n / 2)], chunks[n - 1]];
     }
@@ -74,10 +84,17 @@ export function indexDocument(text, embed) {
       }
     }
     candidates.sort((a, b) => b.score - a.score);
+    if (compare) {
+      // Take one best passage per file, even for asymmetric vocabulary.
+      const best = new Map();
+      for (const { chunk } of candidates) if (!best.has(chunk.name)) best.set(chunk.name, chunk);
+      for (const chunk of chunks) if (!best.has(chunk.name)) best.set(chunk.name, chunk);
+      return [...best.values()].slice(0, 3);
+    }
     const results = [];
     for (const { score, chunk } of candidates) {
       if (score < candidates[0].score * 0.65 || results.length === 3) break;
-      if (!results.some(r => r.body === chunk.body)) results.push(chunk);
+      if (!results.some(r => r.name === chunk.name && r.body === chunk.body)) results.push(chunk);
     }
     return results;
   };

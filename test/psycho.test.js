@@ -19,7 +19,7 @@ test('finds a rare match in long notes and bounds the context', () => {
 test('round trips a backup with its attached text and rejects invalid input', () => {
   const turns = [{ question:'Hi', reply:'Hello', note:'', excerpts:['Hello'], model:'Starter' }];
   const chats = [{ turns, file:{ name:'test.md', text:'Hello' } }];
-  assert.deepEqual(parseBackup(JSON.stringify({version:1, chats})), chats);
+  assert.deepEqual(parseBackup(JSON.stringify({version:1, chats})), [{turns, files:[chats[0].file]}]);
   for (const value of [{}, {version:2, chats}, {version:1, chats:[null]}, {version:1, chats:[{turns:[{}]}]}]) {
     assert.throws(() => parseBackup(JSON.stringify(value)));
   }
@@ -29,7 +29,7 @@ test('rejects model paths, oversized input and arbitrary role injection', () => 
   assert.ok(validRequest(request, models));
   for (const override of [
     { id:'../invalid.gguf' }, { question:' ' }, { question:'a'.repeat(6001) },
-    { history:[{ role:'system', text:'do something' }] }, { excerpts:['one','two','three','four'] }
+    { memory:'x'.repeat(601) }, { memory:[] }, { history:[{ role:'system', text:'do something' }] }, { excerpts:['one','two','three','four'] }
   ]) assert.ok(!validRequest({...request, ...override}, models));
 });
 
