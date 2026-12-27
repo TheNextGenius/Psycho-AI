@@ -6,6 +6,10 @@ const routes = new Map([
   ['/', ['index.html', 'text/html']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/data.js', ['data.js', 'text/javascript']],
+  ['/search.js', ['search.js', 'text/javascript']],
+  ['/search-worker.js', ['search-worker.js', 'text/javascript']],
+  ['/tern_engine.js', ['../node_modules/@ternlight/base/pkg-web/tern_engine.js', 'text/javascript']],
+  ['/tern_engine_bg.wasm', ['../node_modules/@ternlight/base/pkg-web/tern_engine_bg.wasm', 'application/wasm']],
   ['/wave.js', ['wave.js', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],
   ['/mark.svg', ['mark.svg', 'image/svg+xml']]
@@ -27,7 +31,7 @@ export function localServer(engine) {
   return createServer(async (req, res) => {
     const { host, origin } = req.headers;
     const port = req.socket.localPort;
-    res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' " + (req.url === '/search-worker.js' ? "'wasm-unsafe-eval'" : '') + "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'");
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     const fail = (code, message) => res.writeHead(code, {'Content-Type':'text/plain'}).end(message);
@@ -37,7 +41,7 @@ export function localServer(engine) {
       if (req.method === 'GET' && routes.has(req.url)) {
         const [file, type] = routes.get(req.url);
         const body = await readFile(new URL('./public/' + file, import.meta.url));
-        res.writeHead(200, { 'Content-Type': type + '; charset=utf-8' }).end(body);
+        res.writeHead(200, { 'Content-Type': type === 'application/wasm' ? type : type + '; charset=utf-8' }).end(body);
         return;
       }
       if (req.method === 'GET' && req.url === '/models') {

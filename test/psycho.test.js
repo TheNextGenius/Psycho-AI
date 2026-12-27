@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { retrieve, parseBackup } from '../public/data.js';
+import { indexDocument, passages } from '../public/search.js';
+import { parseBackup } from '../public/data.js';
 import { localServer, validRequest } from '../server.js';
 
 const models = [{ id:'starter', name:'Starter' }];
@@ -9,10 +10,10 @@ const request = { id:'starter', question:'Hello', history:[], excerpts:[], detai
 
 test('finds a rare match in long notes and bounds the context', () => {
   const doc = 'Team meeting notes. '.repeat(7000) + 'The codename is solar finch.';
-  const hits = retrieve(doc, 'What is the team codename?');
-  assert.ok(hits.some(s => s.includes('solar finch')));
-  assert.ok(hits.length <= 3 && hits.every(s => s.length <= 900));
-  assert.deepEqual(retrieve('   ', 'Hello'), []);
+  const hits = indexDocument(doc)('What is the team codename?');
+  assert.ok(hits.some(s => s.body.includes('solar finch')));
+  assert.ok(hits.length <= 3 && hits.every(s => s.body.length <= 480));
+  assert.deepEqual(indexDocument('   ')('Hello'), []);
 });
 
 test('round trips a backup with its attached text and rejects invalid input', () => {
@@ -59,4 +60,37 @@ test('updates legacy model labels without altering text or custom models', () =>
   const turns = [turn, { ...turn, model:'Custom' }];
   const [chat] = parseBackup(JSON.stringify({version:1, chats:[{ turns }]}));
   assert.deepEqual(chat.turns, [{ ...turn, model:'Psycho 1.1' }, turns[1]]);
+});
+
+test('preserves line numbers on Windows files and spans matching across boundaries', () => {
+  const intro = 'Header '.repeat(18);
+  const text = intro + '\r\n\r\n  The address is 42 Spring Street.\r\nOffice hours start at 9.';
+  const hits = indexDocument(text)('Spring Street');
+  assert.deepEqual(hits, [{ body: text.split('\r\n\r\n')[1].trim(), first:3, last:4 }]);
+  const long = 'a'.repeat(470) + 'Solar Finch registration' + 'b'.repeat(600);
+  assert.ok(passages(long).some(p => p.body.includes('Solar Finch registration')));
+});
+
+test('semantic retrieval can match a synonym and reuses cached passage vectors', () => {
+  let encoded = 0;
+  const embed = text => {
+    encoded++;
+    return /bike|bicycle/i.test(text) ? [1,0] : [0,1];
+  };
+  const search = indexDocument('Bicycle storage', embed);
+  assert.equal(search('Where can I park my bike?')[0].body, 'Bicycle storage');
+  assert.deepEqual(search('Which language?'), []);
+  assert.equal(encoded, 3);
+  assert.deepEqual(indexDocument('Bicycle storage')('Unrelated'), []);
+});
+
+test('overview samples across the file and sources survive backup restore', () => {
+  const sections = ['one','two','three','four','five'].map(s => s.repeat(120));
+  const hits = indexDocument(sections.join('\n\n'))('Summarize the file');
+  assert.deepEqual(hits.map(h => h.first), [1,5,9]);
+  const turn = { question:'Hi', reply:'Hello', model:'Demo', note:'', excerpts:['Hello'], sources:['notes · Line 1'] };
+  const json = () => JSON.stringify({version:1, chats:[{turns:[turn]}]});
+  assert.deepEqual(parseBackup(json())[0].turns[0], turn);
+  turn.sources = [false];
+  assert.throws(() => parseBackup(json()), /source/);
 });

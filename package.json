@@ -1,6 +1,6 @@
 {
   "name": "psycho-local",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,9 +9,11 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "smoke": "node smoke.js"
+    "smoke": "node smoke.js",
+    "evaluate": "node eval/retrieval.js"
   },
   "dependencies": {
+    "@ternlight/base": "0.1.1",
     "node-llama-cpp": "3.22.5",
     "tripilot-model-qwen-part-1": "0.1.0-alpha.1",
     "tripilot-model-qwen-part-2": "0.1.0-alpha.1",

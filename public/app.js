@@ -1,5 +1,6 @@
 import './wave.js';
-import { retrieve, parseBackup, starterModel } from './data.js';
+import { indexDocument } from './search.js';
+import { parseBackup, starterModel } from './data.js';
 
 const $ = selector => document.querySelector(selector);
 const icons = {
@@ -109,6 +110,7 @@ function resize() {
 }
 function select(item = { turns: [] }) {
   if (request) return notify('Stop the current reply first.');
+  clearSearch();
   chat = item;
   dialog.close();
   document.body.classList.remove('open');
@@ -152,7 +154,10 @@ function render() {
     if (turn.excerpts.length) {
       const details = add(article, 'details');
       add(details, 'summary', 'Source excerpts · ' + turn.excerpts.length);
-      turn.excerpts.forEach(p => add(details, 'p', p));
+      turn.excerpts.forEach((p, i) => {
+        if (turn.sources) add(details, 'strong', turn.sources[i]);
+        add(details, 'p', p);
+      });
     }
     const actions = add(article, 'div', '', 'actions');
     if (turn.reply) button(actions, 'Copy', async () => {
@@ -254,12 +259,14 @@ $('#file').onchange = async e => {
   const text = await file.text();
   if (!text.trim() || text.includes('\0')) return notify('Choose a nonempty text file.');
   if (target !== chat || request) return;
+  clearSearch();
   chat.file = { name: file.name, text };
   attachment();
   if (chat.turns.length) persist();
   input.focus();
 };
 $('#remove').onclick = () => {
+  clearSearch();
   delete chat.file;
   attachment();
   if (chat.turns.length) persist();
@@ -299,13 +306,45 @@ async function connect() {
   }
 }
 
+let searchWorker;
+function clearSearch() {
+  searchWorker?.terminate();
+  searchWorker = undefined;
+}
+
+async function searchFile(text, question, signal) {
+  try {
+    searchWorker ??= new Worker('/search-worker.js', { type: 'module' });
+    const hits = await new Promise((resolve, reject) => {
+      const stop = () => { clearSearch(); reject(signal.reason); };
+      signal.addEventListener('abort', stop, { once: true });
+      const finish = result => {
+        signal.removeEventListener('abort', stop);
+        searchWorker.onmessage = searchWorker.onerror = null;
+        resolve(result);
+      };
+      searchWorker.onmessage = event => finish(event.data);
+      searchWorker.onerror = () => finish(null);
+      searchWorker.postMessage({ text, question });
+    });
+    if (hits) return hits;
+  } catch {
+    signal.throwIfAborted();
+  }
+  clearSearch();
+  notify('Semantic search unavailable. Using keywords.');
+  return indexDocument(text)(question);
+}
+
 async function generate(question, retry = false) {
   if (request) return;
   if (!model) return notify('Start the local server to chat.');
   if (!question) return input.focus();
   if (retry) chat.turns.pop();
   const history = chat.turns.filter(t => t.reply).slice(-8).map(t => [t.question, t.reply]);
-  const excerpts = chat.file ? retrieve(chat.file.text, question) : [];
+  const excerpts = [];
+  const selectedId = model.id;
+  const useDetail = detailed;
   const turn = { question, model: model.name, reply: '', note: '', excerpts };
   chat.turns.push(turn);
   chats = [chat, ...chats.filter(c => c !== chat)];
@@ -319,9 +358,21 @@ async function generate(question, retry = false) {
   const output = $('article:last-child .answer');
   let complete = false;
   try {
+    if (chat.file) {
+      output.textContent = 'Searching ' + chat.file.name + '…';
+      const hits = await searchFile(chat.file.text, question, request.signal);
+      if (!hits.length) {
+        turn.reply = 'I couldn’t find a relevant passage in this file. Try different wording or remove the attachment for a general answer.';
+        return;
+      }
+      turn.sources = hits.map(({ first, last }) => chat.file.name +
+        (first === last ? ' · Line ' + first : ' · Lines ' + first + '–' + last));
+      excerpts.push(...hits.map(hit => hit.body));
+      output.textContent = 'Reading ' + hits.length + (hits.length === 1 ? ' passage…' : ' passages…');
+    }
     const response = await fetch('/chat', {
       method: 'POST', headers: { 'Content-Type':'application/json' },
-      signal: request.signal, body: JSON.stringify({ id:model.id, question, detailed, history, excerpts })
+      signal: request.signal, body: JSON.stringify({ id:selectedId, question, detailed:useDetail, history, excerpts })
     });
     if (!response.ok) throw Error(await response.text());
     let pending = '';

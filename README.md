@@ -1,6 +1,6 @@
-# Psycho 1.1
+# Psycho-AI
 
-A local AI assistant with streaming answers, searchable chats and text-file Q&A. No account or paid API required. The starter model is small enough for CPU inference. It can be wrong and has no live web access.
+Psycho 1.1 is the default assistant in app release 1.2.0. It supports streaming answers, searchable chats and local file Q&A. No account or paid API required. The starter model is small enough for CPU inference. It can be wrong and has no live web access.
 
 ![Psycho chat interface](docs/psycho.png)
 
@@ -17,7 +17,13 @@ Open **http://127.0.0.1:3000**. Installation requires internet and roughly 2 GB 
 
 ## Use your own knowledge
 
-Attach one UTF-8 TXT, Markdown, CSV or JSON file up to 200 KB per chat. Ask a specific question. Expand **Source excerpts** to compare the answer with the selected passages. The browser ranks overlapping passages by keyword rarity and sends at most three to the local model. Long files may be only partially represented. Removing a file does not erase excerpts saved in previous messages.
+Attach one UTF-8 TXT, Markdown, CSV or JSON file up to 200 KB per chat. Ask a specific question. Expand **Source excerpts** to compare the answer with the selected passages. Each excerpt includes the filename and original line numbers.
+
+The browser combines exact terms with semantic similarity using [Ternlight Base](https://www.npmjs.com/package/@ternlight/base) (MIT). WebAssembly runs locally in a worker. If the encoder is unavailable the app falls back to keyword search. The first search of a long file can take a while. Follow-up questions reuse the in-memory index until you switch chats or remove the file.
+
+Up to three passages go to the local chat model. If nothing matches, Psycho says so without calling the model. Overview requests sample the beginning, middle and end. Retrieval can miss details or return related but irrelevant text. Check the excerpts before relying on an answer. Removing a file does not erase excerpts saved in previous messages.
+
+![Psycho locating a parking rule with its source line](docs/search.png)
 
 The model sees up to eight previous exchanges within a 4,096-token context. Concise and Detailed cap replies at 320 and 768 tokens. For a stronger model, put a trusted chat GGUF in `models/`, restart and choose it in the top bar. Larger models need more RAM. CPU is the default. Set `PSYCHO_GPU=auto` to try GPU acceleration.
 
@@ -27,18 +33,29 @@ The model sees up to eight previous exchanges within a 4,096-token context. Conc
 - **Chats** live in local storage for this browser profile and address. Use **Chat backups → Export all chats** before changing devices or clearing storage. Import the JSON in the other browser. Keep it private. It includes plain-text messages, attachments and excerpts.
 - **Model files** stay outside Git. The default model is reconstructed automatically. Copy custom GGUFs separately.
 
-## Publish a new GitHub repository
+## Continue development
 
-With Git and GitHub CLI installed, sign in using `gh auth login`. To publish from the portable Git bundle in a fresh directory, run the following from its download folder. Choose `--private` instead of `--public` if you want restricted access.
+Clone [TheNextGenius/Psycho-AI](https://github.com/TheNextGenius/Psycho-AI) with Git. To work from a second account, fork the repository or request collaborator access. To restore from the portable backup instead, run the following in the folder containing the bundle.
 
 ```sh
-git clone -o backup Psycho.bundle Psycho
+git clone -o backup Psycho-1.2.bundle Psycho
 cd Psycho
-gh repo create Psycho --public --source=. --remote=origin --push
-git push origin v1.1.0
+git remote add origin https://github.com/TheNextGenius/Psycho-AI.git
+git fetch origin
 ```
 
-For an existing Git checkout without an origin, start at the `gh repo create` step inside it. For later milestones, review changes with `git diff`, commit only project files and push with `git push -u origin main`. A second GitHub account can fork a public repository. Grant collaborator access separately if it needs to push directly.
+Check `git status` and `git log --oneline --graph --all` before pushing. Never force-push over another contributor's changes.
+
+## Document search evaluation
+
+After installation, run `npm run evaluate`. The benchmark compares two rankers on the same passages in a fictional office manual. It measures retrieval, not the accuracy of generated answers.
+
+| Method | First result correct | Correct passage in top 3 | Unrelated questions with no result |
+| --- | ---: | ---: | ---: |
+| Keywords | 6/12 | 7/12 | 4/4 |
+| Keywords + embeddings | 11/12 | 12/12 | 4/4 |
+
+These examples were used during development. They are a small regression check, not an independent estimate of performance on other documents.
 
 ## Tests and credits
 
