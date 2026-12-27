@@ -1,5 +1,5 @@
 import './wave.js';
-import { retrieve, parseBackup } from './data.js';
+import { retrieve, parseBackup, starterModel } from './data.js';
 
 const $ = selector => document.querySelector(selector);
 const icons = {
@@ -136,12 +136,12 @@ function render() {
   for (const turn of chat.turns) {
     const article = add(thread, 'article');
     add(article, 'div', turn.question, 'question');
-    const author = add(article, 'div', 'Psycho', 'author');
+    const author = add(article, 'div', starterModel.name, 'author');
     const img = new Image(24, 24);
     img.src = '/mark.svg';
     img.alt = '';
     author.prepend(img);
-    add(author, 'small', turn.model);
+    if (turn.model !== starterModel.name) add(author, 'small', turn.model);
     const reply = add(article, 'div', '', 'answer');
     if (request && turn === chat.turns.at(-1)) {
       reply.textContent = 'Thinking…';
@@ -209,7 +209,7 @@ $('#settings').onclick = () => {
   button(content, 'Replies · ' + $('#length span').textContent, () => {
     $('#length').click(); $('#settings').click();
   });
-  add(content, 'p', 'Psycho v0.1 · Local inference. The model can make mistakes. There is no live internet access.');
+  add(content, 'p', starterModel.name + ' · Local inference. The model can make mistakes. There is no live internet access.');
 };
 $('#backups').onclick = () => {
   modal('Chat backups');

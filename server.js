@@ -85,6 +85,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const engine = await createEngine();
   const server = localServer(engine);
   server.listen(Number(process.env.PORT || 3000), '127.0.0.1', () => {
-    console.log('Psycho is ready at http://127.0.0.1:' + server.address().port);
+    console.log('Psycho 1.1 is ready at http://127.0.0.1:' + server.address().port);
   });
 }

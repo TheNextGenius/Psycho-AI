@@ -1,4 +1,4 @@
-# Psycho
+# Psycho 1.1
 
 A local AI assistant with streaming answers, searchable chats and text-file Q&A. No account or paid API required. The starter model is small enough for CPU inference. It can be wrong and has no live web access.
 
@@ -35,7 +35,7 @@ With Git and GitHub CLI installed, sign in using `gh auth login`. To publish fro
 git clone -o backup Psycho.bundle Psycho
 cd Psycho
 gh repo create Psycho --public --source=. --remote=origin --push
-git push origin v0.1.0
+git push origin v1.1.0
 ```
 
 For an existing Git checkout without an origin, start at the `gh repo create` step inside it. For later milestones, review changes with `git diff`, commit only project files and push with `git push -u origin main`. A second GitHub account can fork a public repository. Grant collaborator access separately if it needs to push directly.

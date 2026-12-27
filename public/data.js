@@ -1,3 +1,5 @@
+export const starterModel = { id: 'psycho-1.1', name: 'Psycho 1.1' };
+
 // Keep whole files in the browser. Rank overlapping excerpts so a match
 // near a boundary still has surrounding context.
 export function retrieve(text, prompt) {
@@ -34,6 +36,8 @@ export function parseBackup(json) {
       if (!str(turn?.question, 6000) || !str(turn.reply, 12000) || !str(turn.model, 255) ||
           !str(turn.note, 500) || !Array.isArray(turn.excerpts) ||
           turn.excerpts.length > 3 || !turn.excerpts.every(s => str(s, 900))) throw Error('Invalid message.');
+      // Migrate label metadata without changing the conversation itself.
+      if (turn.model === 'Qwen3 0.6B') turn.model = starterModel.name;
     }
   }
   return backup.chats;

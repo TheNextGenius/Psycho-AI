@@ -53,3 +53,10 @@ test('serves only app assets, enforces same origin and streams structured replie
   assert.deepEqual((await response.text()).trim().split('\n').map(JSON.parse),
     [{text:'One\n'}, {text:'two'}, {done:true, limited:false}]);
 });
+
+test('updates legacy model labels without altering text or custom models', () => {
+  const turn = { question:'Qwen3 0.6B', reply:'Original', note:'', excerpts:[], model:'Qwen3 0.6B' };
+  const turns = [turn, { ...turn, model:'Custom' }];
+  const [chat] = parseBackup(JSON.stringify({version:1, chats:[{ turns }]}));
+  assert.deepEqual(chat.turns, [{ ...turn, model:'Psycho 1.1' }, turns[1]]);
+});
