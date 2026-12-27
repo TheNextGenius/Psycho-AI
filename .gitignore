@@ -1,0 +1,9 @@
+node_modules/
+models/*
+!models/.gitkeep
+*.gguf
+*.bundle
+*.log
+.env*
+.DS_Store
+psycho-backup*.json

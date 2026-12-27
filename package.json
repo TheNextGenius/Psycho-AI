@@ -1,0 +1,22 @@
+{
+  "name": "psycho-local",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "smoke": "node smoke.js"
+  },
+  "dependencies": {
+    "node-llama-cpp": "3.22.5",
+    "tripilot-model-qwen-part-1": "0.1.0-alpha.1",
+    "tripilot-model-qwen-part-2": "0.1.0-alpha.1",
+    "tripilot-model-qwen-part-3": "0.1.0-alpha.1",
+    "tripilot-model-qwen-part-4": "0.1.0-alpha.1",
+    "tripilot-model-qwen-part-5": "0.1.0-alpha.1"
+  }
+}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Psycho • Local AI</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="brand"><img src="/mark.svg" width="35" alt="">Psycho<button id="closeSide" class="icon" aria-label="Close sidebar" data-icon="x"></button></div>
+    <button id="newChat" data-icon="plus">New chat <kbd>Ctrl J</kbd></button>
+    <button id="search" data-icon="search">Search chats <kbd>Ctrl K</kbd></button>
+    <p class="label">Recent</p>
+    <nav id="recent" aria-label="Recent chats"></nav>
+    <div class="tools">
+      <button id="backups" data-icon="box">Chat backups</button>
+      <button id="settings" data-icon="settings">Settings</button>
+    </div>
+  </aside>
+  <button id="shade" aria-label="Dismiss menu"></button>
+  <main>
+    <header>
+      <button class="icon" id="toggle" data-icon="sidebar" aria-label="Toggle sidebar"></button>
+      <span class="divider"></span>
+      <button id="choose" aria-label="Choose model"><span id="modelName">Loading…</span><span data-icon="down"></span></button>
+      <span id="status">Connecting</span>
+      <button class="icon" id="theme" data-icon="sun" aria-label="Switch color theme"></button>
+    </header>
+    <div id="stage">
+      <section id="welcome">
+        <canvas aria-hidden="true"></canvas>
+        <h1>What’s on your mind?</h1>
+      </section>
+      <section id="thread" hidden aria-label="Conversation"></section>
+      <div id="bottom">
+        <form>
+          <div id="attachment" hidden><span data-icon="file"></span><span id="filename"></span><button class="icon" id="remove" type="button" aria-label="Remove file" data-icon="x"></button></div>
+          <textarea rows="1" id="prompt" maxlength="6000" placeholder="Ask Psycho anything..." aria-label="Message Psycho"></textarea>
+          <div class="controls">
+            <button type="button" id="attach" title="Attach a text or Markdown file" data-icon="clip" aria-label="Attach file"></button>
+            <span class="divider"></span>
+            <button type="button" id="length" data-icon="sliders" title="Switch between concise and detailed replies"><span>Concise</span></button>
+            <button id="send" type="submit" aria-label="Send message" data-icon="arrow"></button>
+          </div>
+        </form>
+        <div id="ideas">
+          <button data-icon="code">Write code</button>
+          <button data-icon="bulb">Brainstorm</button>
+          <button data-icon="book">Explain a topic</button>
+          <button data-icon="plan">Make a plan</button>
+        </div>
+      </div>
+    </div>
+    <footer><span data-icon="lock"></span>Chats stay on this device</footer>
+  </main>
+  <dialog><div class="title"><h2></h2><button class="icon" id="close" data-icon="x" aria-label="Close dialog"></button></div><div id="content"></div></dialog>
+  <div id="toast" role="status" hidden></div>
+  <input type="file" id="file" accept=".txt,.md,.csv,.json" hidden>
+  <input type="file" id="restore" accept=".json" hidden>
+</body>
+</html>
