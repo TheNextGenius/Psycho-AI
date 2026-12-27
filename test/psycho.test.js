@@ -44,7 +44,16 @@ test('serves only app assets, enforces same origin and streams structured replie
   const post = (body, origin = base) => fetch(base + '/chat', {
     method:'POST', headers:{ 'Content-Type':'application/json', origin }, body
   });
-  assert.equal((await fetch(base + '/')).status, 200);
+  const home = await fetch(base + '/');
+  assert.equal(home.status, 200);
+  const html = await home.text();
+  assert.match(html, /<title>Psycho • Local AI<\/title>/);
+  assert.doesNotMatch(html, /Psycho 1\.1/);
+  for (const [asset, mime] of [['mask.png','image/png'], ['marker.woff2','font/woff2']]) {
+    const response = await fetch(base + '/' + asset);
+    assert.equal(response.headers.get('content-type'), mime);
+    await response.arrayBuffer();
+  }
   assert.equal((await fetch(base + '/package.json')).status, 404);
   assert.deepEqual(await (await fetch(base + '/models')).json(), models);
   assert.equal((await post(JSON.stringify(request), 'https://elsewhere.example')).status, 403);

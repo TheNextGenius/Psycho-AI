@@ -10,7 +10,8 @@ const routes = new Map([
   ['/search-worker.js', ['search-worker.js', 'text/javascript']],
   ['/tern_engine.js', ['../node_modules/@ternlight/base/pkg-web/tern_engine.js', 'text/javascript']],
   ['/tern_engine_bg.wasm', ['../node_modules/@ternlight/base/pkg-web/tern_engine_bg.wasm', 'application/wasm']],
-  ['/wave.js', ['wave.js', 'text/javascript']],
+  ['/mask.png', ['mask.png', 'image/png']],
+  ['/marker.woff2', ['marker.woff2', 'font/woff2']],
   ['/style.css', ['style.css', 'text/css']],
   ['/mark.svg', ['mark.svg', 'image/svg+xml']]
 ]);
@@ -41,7 +42,7 @@ export function localServer(engine) {
       if (req.method === 'GET' && routes.has(req.url)) {
         const [file, type] = routes.get(req.url);
         const body = await readFile(new URL('./public/' + file, import.meta.url));
-        res.writeHead(200, { 'Content-Type': type === 'application/wasm' ? type : type + '; charset=utf-8' }).end(body);
+        res.writeHead(200, { 'Content-Type': type.startsWith('text/') ? type + '; charset=utf-8' : type }).end(body);
         return;
       }
       if (req.method === 'GET' && req.url === '/models') {
@@ -89,6 +90,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const engine = await createEngine();
   const server = localServer(engine);
   server.listen(Number(process.env.PORT || 3000), '127.0.0.1', () => {
-    console.log('Psycho 1.1 is ready at http://127.0.0.1:' + server.address().port);
+    console.log('Psycho is ready at http://127.0.0.1:' + server.address().port);
   });
 }

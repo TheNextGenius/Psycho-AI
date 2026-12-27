@@ -1,4 +1,3 @@
-import './wave.js';
 import { indexDocument } from './search.js';
 import { parseBackup, starterModel } from './data.js';
 
@@ -138,7 +137,7 @@ function render() {
   for (const turn of chat.turns) {
     const article = add(thread, 'article');
     add(article, 'div', turn.question, 'question');
-    const author = add(article, 'div', starterModel.name, 'author');
+    const author = add(article, 'div', 'Psycho', 'author');
     const img = new Image(24, 24);
     img.src = '/mark.svg';
     img.alt = '';
@@ -214,7 +213,7 @@ $('#settings').onclick = () => {
   button(content, 'Replies · ' + $('#length span').textContent, () => {
     $('#length').click(); $('#settings').click();
   });
-  add(content, 'p', starterModel.name + ' · Local inference. The model can make mistakes. There is no live internet access.');
+  add(content, 'p', 'Psycho · Local inference. The model can make mistakes. There is no live internet access.');
 };
 $('#backups').onclick = () => {
   modal('Chat backups');

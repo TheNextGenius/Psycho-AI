@@ -1,6 +1,6 @@
-# Psycho-AI
+# Psycho
 
-Psycho 1.1 is the default assistant in app release 1.2.0. It supports streaming answers, searchable chats and local file Q&A. No account or paid API required. The starter model is small enough for CPU inference. It can be wrong and has no live web access.
+Psycho is a local AI assistant. Its default model is **Psycho 1.1**. The app supports streaming answers, searchable chats and local file Q&A. No account or paid API required. The starter model is small enough for CPU inference. It can be wrong and has no live web access.
 
 ![Psycho chat interface](docs/psycho.png)
 
@@ -38,7 +38,7 @@ The model sees up to eight previous exchanges within a 4,096-token context. Conc
 Clone [TheNextGenius/Psycho-AI](https://github.com/TheNextGenius/Psycho-AI) with Git. To work from a second account, fork the repository or request collaborator access. To restore from the portable backup instead, run the following in the folder containing the bundle.
 
 ```sh
-git clone -o backup Psycho-1.2.bundle Psycho
+git clone -o backup Psycho-1.2.1.bundle Psycho
 cd Psycho
 git remote add origin https://github.com/TheNextGenius/Psycho-AI.git
 git fetch origin
@@ -62,3 +62,5 @@ These examples were used during development. They are a small regression check, 
 `npm test` checks retrieval, backups and the local HTTP server without installing weights. `npm run smoke` after installation runs actual inference. Sampling can produce different wording.
 
 The starter model is [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) (Apache-2.0), [quantized by Unsloth](https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/tree/50968a4468ef4233ed78cd7c3de230dd1d61a56b) as Q4_K_M. Five pinned TriPilot npm data packages include the original notices. Psycho checks the assembled GGUF against its pinned SHA-256 before use. Inference uses [node-llama-cpp](https://github.com/withcatai/node-llama-cpp). Review third-party licenses before redistributing weights.
+
+The interface uses [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) from Fontsource under the [Apache 2.0 license](public/marker-LICENSE.txt). The lettering and mask artwork are served locally.
