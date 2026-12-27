@@ -1,6 +1,6 @@
 # Psycho
 
-Psycho is a local AI assistant. Its default model is **Psycho 1.1**. The app supports streaming answers, searchable chats and local file Q&A. No account or paid API required. The starter model is small enough for CPU inference. It can be wrong and has no live web access.
+Psycho is a local AI assistant. Its default model is **Psycho 1.1**. The app supports streaming answers, searchable chats and local file Q&A. No account or paid API required. The starter model is small enough for CPU inference. The model can be wrong. Check important claims against the sources.
 
 ![Psycho chat interface](docs/psycho.png)
 
@@ -14,6 +14,14 @@ npm start
 ```
 
 Open **http://127.0.0.1:3000**. Installation requires internet and roughly 2 GB of free disk on Linux x64. Platform packages vary. After installation, use `npm start` offline. Stop with Ctrl+C. Prebuilt node-llama-cpp binaries must be available for your platform.
+
+## Tools in v1.3
+
+**Calculator** runs directly in your browser. Send a plain expression like `0.1 + 0.2`, `18% of 250`, `(45 + 15) × 2` or `2^-3`. You can also select **Calculate** for a single message. It uses exact fractions, ordinary operator precedence and whole-number exponents from −100 to 100. A percent sign divides the preceding value by 100. Long decimals include the exact fraction. Inputs are limited to 240 characters.
+
+**Wikipedia** is an optional lookup for English-language topics. Choose the globe, enter a short topic and review the query before selecting **Search once**. Retries ask again. The lookup sends that query (maximum 300 characters) to the Wikipedia API from your browser. Wikimedia can see your IP address and normal browser request metadata. No files, chat history or credentials go with it. Attachments and tools are separate modes.
+
+Psycho summarizes up to three article introductions locally. Click a numbered link to open an article or expand **Source excerpts** to inspect the supplied text. The links identify retrieved sources. They do not verify the answer. Excerpts and source IDs travel with chat backups. Wikipedia text is credited to the linked articles' contributors under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The lookup requires internet access. Ordinary chat, file search and calculations still work offline.
 
 ## Use your own knowledge
 
@@ -38,7 +46,7 @@ The model sees up to eight previous exchanges within a 4,096-token context. Conc
 Clone [TheNextGenius/Psycho-AI](https://github.com/TheNextGenius/Psycho-AI) with Git. To work from a second account, fork the repository or request collaborator access. To restore from the portable backup instead, run the following in the folder containing the bundle.
 
 ```sh
-git clone -o backup Psycho-1.2.1.bundle Psycho
+git clone -o backup Psycho-1.3.bundle Psycho
 cd Psycho
 git remote add origin https://github.com/TheNextGenius/Psycho-AI.git
 git fetch origin

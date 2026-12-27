@@ -4,6 +4,8 @@ import { pathToFileURL } from 'node:url';
 
 const routes = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/calculator.js', ['calculator.js', 'text/javascript']],
+  ['/wikipedia.js', ['wikipedia.js', 'text/javascript']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/data.js', ['data.js', 'text/javascript']],
   ['/search.js', ['search.js', 'text/javascript']],
@@ -32,7 +34,7 @@ export function localServer(engine) {
   return createServer(async (req, res) => {
     const { host, origin } = req.headers;
     const port = req.socket.localPort;
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' " + (req.url === '/search-worker.js' ? "'wasm-unsafe-eval'" : '') + "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' https://en.wikipedia.org/w/api.php; script-src 'self' " + (req.url === '/search-worker.js' ? "'wasm-unsafe-eval'" : '') + "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'");
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     const fail = (code, message) => res.writeHead(code, {'Content-Type':'text/plain'}).end(message);

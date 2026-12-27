@@ -1,8 +1,13 @@
+import { calculate, isArithmetic } from './calculator.js';
+import { lookupWikipedia } from './wikipedia.js';
 import { indexDocument } from './search.js';
 import { parseBackup, starterModel } from './data.js';
 
 const $ = selector => document.querySelector(selector);
 const icons = {
+  external:'M6 18 18 6M7 6h11v11',
+  calculator:'M5 2h14v20H5zM8 5h8v4H8zM8 13h.1M12 13h.1M16 13h.1M8 17h.1M12 17h.1M16 17h.1',
+  globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18',
   plus:'M12 5v14M5 12h14', x:'M6 6l12 12M18 6L6 18',
   search:'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM16 16l5 5',
   box:'M3 4h18v5H3zM5 9v11h14V9m-9 4h4',
@@ -111,6 +116,7 @@ function select(item = { turns: [] }) {
   if (request) return notify('Stop the current reply first.');
   clearSearch();
   chat = item;
+  setTool(null);
   dialog.close();
   document.body.classList.remove('open');
   input.value = '';
@@ -142,7 +148,8 @@ function render() {
     img.src = '/mark.svg';
     img.alt = '';
     author.prepend(img);
-    if (turn.model !== starterModel.name) add(author, 'small', turn.model);
+    if (turn.tool) add(author, 'small', turn.tool === 'wiki' ? 'Wikipedia' : 'Calculator');
+    else if (turn.model !== starterModel.name) add(author, 'small', turn.model);
     const reply = add(article, 'div', '', 'answer');
     if (request && turn === chat.turns.at(-1)) {
       reply.textContent = 'Thinking…';
@@ -150,9 +157,33 @@ function render() {
     }
     format(reply, turn.reply);
     if (turn.note) add(article, 'small', turn.note);
+    if (turn.pageIds?.length) {
+      const links = add(article, 'div', '', 'references');
+      turn.pageIds.forEach((id, i) => {
+        const link = add(links, 'a', '[' + (i + 1) + '] ' + turn.sources[i]);
+        icon(link, 'external');
+        link.href = 'https://en.wikipedia.org/?curid=' + id;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      });
+    }
     if (turn.excerpts.length) {
       const details = add(article, 'details');
       add(details, 'summary', 'Source excerpts · ' + turn.excerpts.length);
+      details.ontoggle = () => {
+        if (!details.open) return;
+        const top = details.getBoundingClientRect().top;
+        const bottom = $('#bottom').getBoundingClientRect().top;
+        const hidden = details.getBoundingClientRect().bottom - bottom + 16;
+        if (hidden > 0) stage.scrollTop += Math.min(hidden, Math.max(0, top - stage.getBoundingClientRect().top - 12));
+      };
+      if (turn.pageIds) {
+        const credit = add(details, 'small', 'Wikipedia contributors · Shortened excerpts · ');
+        const license = add(credit, 'a', 'CC BY-SA 4.0');
+        license.href = 'https://creativecommons.org/licenses/by-sa/4.0/';
+        license.target = '_blank';
+        license.rel = 'noopener noreferrer';
+      }
       turn.excerpts.forEach((p, i) => {
         if (turn.sources) add(details, 'strong', turn.sources[i]);
         add(details, 'p', p);
@@ -163,7 +194,7 @@ function render() {
       try { await navigator.clipboard.writeText(turn.reply); notify('Copied'); }
       catch { notify('Clipboard unavailable. Select the answer to copy it.'); }
     }, 'copy');
-    if (turn === chat.turns.at(-1)) button(actions, 'Retry', () => generate(turn.question, true), 'retry');
+    if (turn === chat.turns.at(-1)) button(actions, 'Retry', () => submitQuestion(turn.question, turn.tool, true), 'retry');
   }
   stage.scrollTop = stage.scrollHeight;
 }
@@ -213,7 +244,7 @@ $('#settings').onclick = () => {
   button(content, 'Replies · ' + $('#length span').textContent, () => {
     $('#length').click(); $('#settings').click();
   });
-  add(content, 'p', 'Psycho · Local inference. The model can make mistakes. There is no live internet access.');
+  add(content, 'p', 'Psycho · Local inference. The model can make mistakes. Wikipedia searches require confirmation each time.');
 };
 $('#backups').onclick = () => {
   modal('Chat backups');
@@ -259,6 +290,7 @@ $('#file').onchange = async e => {
   if (!text.trim() || text.includes('\0')) return notify('Choose a nonempty text file.');
   if (target !== chat || request) return;
   clearSearch();
+  setTool(null);
   chat.file = { name: file.name, text };
   attachment();
   if (chat.turns.length) persist();
@@ -277,6 +309,7 @@ const ideas = [
   'Make a seven-day plan to learn the basics of JavaScript.'
 ];
 document.querySelectorAll('#ideas button').forEach((btn, i) => btn.onclick = () => {
+  setTool(null);
   input.value = ideas[i]; resize(); input.focus(); input.select();
 });
 
@@ -335,19 +368,55 @@ async function searchFile(text, question, signal) {
   return indexDocument(text)(question);
 }
 
-async function generate(question, retry = false) {
+let tool = null;
+const normalPlaceholder = input.placeholder;
+function setTool(next) {
+  tool = next;
+  for (const key of ['calculator', 'wiki']) {
+    $('#' + key).setAttribute('aria-pressed', String(tool === key));
+  }
+  input.placeholder = tool === 'calculator' ? 'Try (120 + 30) × 2 or 18% of 250'
+    : tool === 'wiki' ? 'Search Wikipedia for a topic…' : normalPlaceholder;
+  $('#privacy').textContent = tool === 'wiki' ? 'Confirm before sending a search to Wikipedia'
+    : 'Chats stay on this device';
+}
+for (const key of ['calculator', 'wiki']) {
+  $('#' + key).onclick = () => {
+    if (chat.file) return notify('Remove the attachment before switching tools.');
+    setTool(tool === key ? null : key);
+    input.focus();
+  };
+}
+
+function submitQuestion(question, selected, retry = false) {
+  if (!question || request) return input.focus();
+  if (!selected && !chat.file && isArithmetic(question)) selected = 'calculator';
+  if (selected !== 'wiki') return generate(question, selected, retry);
+  if (question.length > 300) return notify('Shorten the Wikipedia query to 300 characters.');
+  modal('Search Wikipedia?');
+  add(content, 'p', 'Your browser will send this query to English Wikipedia. Your chat history and files stay here.');
+  add(content, 'pre', question);
+  button(content, 'Search once', () => {
+    dialog.close();
+    generate(question, 'wiki', retry);
+  }, 'globe');
+  button(content, 'Cancel', () => dialog.close()).focus();
+}
+
+async function generate(question, selected, retry) {
   if (request) return;
-  if (!model) return notify('Start the local server to chat.');
+  if (!model && selected !== 'calculator') return notify('Start the local server to chat.');
   if (!question) return input.focus();
   if (retry) chat.turns.pop();
   const history = chat.turns.filter(t => t.reply).slice(-8).map(t => [t.question, t.reply]);
   const excerpts = [];
-  const selectedId = model.id;
+  const selectedId = model?.id;
   const useDetail = detailed;
-  const turn = { question, model: model.name, reply: '', note: '', excerpts };
+  const turn = { question, model: model?.name || starterModel.name, reply: '', note: '', excerpts };
+  if (selected) turn.tool = selected;
   chat.turns.push(turn);
   chats = [chat, ...chats.filter(c => c !== chat)];
-  if (!retry) { input.value = ''; resize(); }
+  if (!retry) { input.value = ''; setTool(null); resize(); }
   const send = $('#send');
   request = new AbortController();
   $('#attach').disabled = $('#remove').disabled = true;
@@ -357,7 +426,22 @@ async function generate(question, retry = false) {
   const output = $('article:last-child .answer');
   let complete = false;
   try {
-    if (chat.file) {
+    if (selected === 'calculator') {
+      turn.reply = calculate(question);
+      return;
+    }
+    if (selected === 'wiki') {
+      output.textContent = 'Searching Wikipedia…';
+      const pages = await lookupWikipedia(question, request.signal);
+      if (!pages.length) {
+        turn.reply = 'No Wikipedia article summaries found. Try a different topic.';
+        return;
+      }
+      turn.sources = pages.map(p => p.title);
+      turn.pageIds = pages.map(p => p.id);
+      excerpts.push(...pages.map(p => p.text));
+      output.textContent = 'Reading Wikipedia excerpts…';
+    } else if (chat.file) {
       output.textContent = 'Searching ' + chat.file.name + '…';
       const hits = await searchFile(chat.file.text, question, request.signal);
       if (!hits.length) {
@@ -369,9 +453,15 @@ async function generate(question, retry = false) {
       excerpts.push(...hits.map(hit => hit.body));
       output.textContent = 'Reading ' + hits.length + (hits.length === 1 ? ' passage…' : ' passages…');
     }
+    const prompt = selected === 'wiki'
+      ? 'Briefly explain this topic based on the article summaries: ' + question : question;
+    const evidence = selected === 'wiki'
+      ? excerpts.map((text, i) => '[' + (i + 1) + '] ' + turn.sources[i].slice(0, 85) + '\n' + text)
+      : excerpts;
     const response = await fetch('/chat', {
       method: 'POST', headers: { 'Content-Type':'application/json' },
-      signal: request.signal, body: JSON.stringify({ id:selectedId, question, detailed:useDetail, history, excerpts })
+      signal: request.signal, body: JSON.stringify({ id: selectedId, question: prompt, detailed: useDetail,
+        history: selected === 'wiki' ? [] : history, excerpts: evidence })
     });
     if (!response.ok) throw Error(await response.text());
     let pending = '';
@@ -411,7 +501,7 @@ input.onkeydown = e => {
 $('form').onsubmit = e => {
   e.preventDefault();
   if (request) request.abort();
-  else generate(input.value.trim());
+  else submitQuestion(input.value.trim(), tool);
 };
 render();
 connect();

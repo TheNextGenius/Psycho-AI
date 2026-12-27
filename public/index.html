@@ -44,6 +44,8 @@
             <button type="button" id="attach" title="Attach a text or Markdown file" data-icon="clip" aria-label="Attach file"></button>
             <span class="divider"></span>
             <button type="button" id="length" data-icon="sliders" title="Switch between concise and detailed replies"><span>Concise</span></button>
+            <button type="button" id="calculator" data-icon="calculator" aria-label="Calculator" title="Calculator" aria-pressed="false"><span>Calculate</span></button>
+            <button type="button" id="wiki" data-icon="globe" aria-label="Search Wikipedia" title="Search Wikipedia" aria-pressed="false"><span>Wikipedia</span></button>
             <button id="send" type="submit" aria-label="Send message" data-icon="arrow"></button>
           </div>
         </form>
@@ -55,7 +57,7 @@
         </div>
       </div>
     </div>
-    <footer><span data-icon="lock"></span>Chats stay on this device</footer>
+    <footer><span data-icon="lock"></span><span id="privacy">Chats stay on this device</span></footer>
   </main>
   <dialog><div class="title"><h2></h2><button class="icon" id="close" data-icon="x" aria-label="Close dialog"></button></div><div id="content"></div></dialog>
   <div id="toast" role="status" hidden></div>

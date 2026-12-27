@@ -16,6 +16,14 @@ export function parseBackup(json) {
       if (turn.sources !== undefined && (!Array.isArray(turn.sources) ||
           turn.sources.length !== turn.excerpts.length ||
           !turn.sources.every(s => str(s, 320)))) throw Error('Invalid source labels.');
+      if (turn.tool !== undefined && !['calculator', 'wiki'].includes(turn.tool)) {
+        throw Error('Invalid tool.');
+      }
+      if (turn.pageIds !== undefined && (turn.tool !== 'wiki' || !turn.sources ||
+          !Array.isArray(turn.pageIds) || turn.pageIds.length !== turn.excerpts.length ||
+          !turn.pageIds.every(id => Number.isSafeInteger(id) && id > 0))) {
+        throw Error('Invalid Wikipedia reference.');
+      }
       // Migrate label metadata without changing the conversation itself.
       if (turn.model === 'Qwen3 0.6B') turn.model = starterModel.name;
     }
