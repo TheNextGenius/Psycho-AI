@@ -4,6 +4,10 @@ Psycho is a local AI assistant. Its model is **Psycho 1.1**. The app supports st
 
 ![Psycho chat interface](docs/psycho.png)
 
+## iPhone and web
+
+[Open Psycho](https://thenextgenius.github.io/Psycho-AI/) in Safari to use the same chat interface directly on your phone. Its first model request loads 397 MB of weights. To import the standalone Full file, use the model menu. See the [browser guide](web/README.md) for storage and compatibility notes.
+
 ## Run
 
 Install Node.js 24 LTS and open a terminal in the project folder.
@@ -79,7 +83,7 @@ Both produced the expected facts in this small sample. Misses included extra wor
 ## Move between devices or accounts
 
 - **Code** travels with Git. Read [HANDOFF.md](HANDOFF.md) to continue development.
-- **Chats** live in local storage for this browser profile and address. Use **Chat backups → Export all chats** before changing devices or clearing storage. Import the JSON in the other browser. v1.6 reads older single-file backups and writes version 2. Keep a v1 backup for rolling back to older releases. Keep it private. It includes plain-text messages, attachments and excerpts.
+- **Chats** live in local storage for this browser profile and address. Use **Chat backups → Export all chats** before changing devices or clearing storage. Import the JSON in the other browser. v1.7 reads older single-file backups and writes version 2. Keep a v1 backup for rolling back to older releases. Keep it private. It includes plain-text messages, attachments and excerpts.
 - **The training code and both adapters** travel with Git. The lightweight base is reconstructed automatically. Reinstall Full or copy its GGUF to `models/` on the new device. Copy custom models separately.
 
 ## Continue development
@@ -87,7 +91,7 @@ Both produced the expected facts in this small sample. Misses included extra wor
 Clone [TheNextGenius/Psycho-AI](https://github.com/TheNextGenius/Psycho-AI) with Git. To work from a second account, fork the repository or request collaborator access. To restore from the portable backup instead, run the following in the folder containing the bundle.
 
 ```sh
-git clone -o backup Psycho-1.6.bundle Psycho
+git clone -o backup Psycho-1.7.bundle Psycho
 cd Psycho
 git remote add origin https://github.com/TheNextGenius/Psycho-AI.git
 git fetch origin

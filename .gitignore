@@ -13,3 +13,4 @@ __pycache__/
 .venv/
 !training/psycho-full-adapter.gguf
 *.safetensors
+web/dist/

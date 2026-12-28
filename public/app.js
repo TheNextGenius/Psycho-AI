@@ -4,6 +4,7 @@ import { directAnswer } from './voice.js';
 import { indexFiles } from './search.js';
 import { parseBackup, starterModel, serialize, saveChats, maxFiles } from './data.js';
 
+const inBrowser = document.documentElement.dataset.runtime === 'browser';
 const $ = selector => document.querySelector(selector);
 const icons = {
   memory:'M5 3h14v18l-7-5-7 5zM9 8h6m-6 4h4',
@@ -180,7 +181,7 @@ function render() {
     const author = add(article, 'div', '', 'author');
     add(author, 'span', 'Psycho', 'signature');
     const img = new Image(24, 24);
-    img.src = '/mark.svg';
+    img.src = './mark.svg';
     img.alt = '';
     author.prepend(img);
     if (turn.tool) add(author, 'small', turn.tool === 'wiki' ? 'Wikipedia' : 'The math', 'stamp');
@@ -399,8 +400,37 @@ document.querySelectorAll('#ideas button').forEach((btn, i) => btn.onclick = () 
 function choose(item) {
   model = item;
   $('#modelName').textContent = model.name;
+  if (inBrowser) updatePrivacy();
 }
-$('#choose').onclick = () => {
+$('#choose').onclick = async () => {
+  if (request) return notify('Stop the reply before switching models.');
+  if (inBrowser) {
+    const { full } = await import('./model-info.js');
+    modal('On-device models');
+    button(content, (model === starterModel ? '✓ ' : '') + starterModel.name, () => {
+      choose(starterModel);
+      dialog.close();
+    });
+    add(content, 'p', 'The first AI reply loads 397 MB. Use Wi-Fi and keep this tab open. Your browser can reuse the saved files.');
+    add(content, 'h3', full.name);
+    add(content, 'p', 'For devices with extra memory. Save the 1.2 GB file to Files, then select it here. It stays on your device for this session.');
+    const link = add(content, 'a', 'Download Full (1.2 GB)');
+    link.href = full.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const picker = add(content, 'input');
+    picker.type = 'file';
+    picker.hidden = true;
+    picker.onchange = () => {
+      const file = picker.files[0];
+      if (!file) return;
+      if (file.size !== full.bytes) return notify('Select the original Psycho 1.1 Full GGUF.');
+      choose({ id: full.id, name: full.name, file });
+      dialog.close();
+    };
+    button(content, 'Choose Full from Files', () => picker.click(), 'file').className = 'file-model';
+    return;
+  }
   modal('Local models');
   models.forEach(item => button(content, (item === model ? '✓ ' : '') + item.name, () => {
     choose(item); localStorage.model = item.id; dialog.close();
@@ -417,6 +447,12 @@ $('#choose').onclick = () => {
   add(content, 'p', 'To add a model, place a trusted chat GGUF file in the models folder and restart Psycho.');
 };
 async function connect() {
+  if (inBrowser) {
+    choose(starterModel);
+    $('#status').textContent = 'On device';
+    $('#status').classList.add('online');
+    return;
+  }
   try {
     const response = await fetch('/models');
     models = await response.json();
@@ -438,7 +474,7 @@ function clearSearch() {
 
 async function searchFiles(files, question, signal) {
   try {
-    searchWorker ??= new Worker('/search-worker.js', { type: 'module' });
+    searchWorker ??= new Worker('./search-worker.js', { type: 'module' });
     const hits = await new Promise((resolve, reject) => {
       const stop = () => { clearSearch(); reject(signal.reason); };
       signal.addEventListener('abort', stop, { once: true });
@@ -469,7 +505,12 @@ function setTool(next) {
   }
   input.placeholder = tool === 'calculator' ? 'Try (120 + 30) × 2 or 18% of 250'
     : tool === 'wiki' ? 'Search Wikipedia for a topic…' : normalPlaceholder;
+  updatePrivacy();
+}
+let mobileLoaded = false;
+function updatePrivacy() {
   $('#privacy').textContent = tool === 'wiki' ? 'Confirm before sending a search to Wikipedia'
+    : inBrowser && model === starterModel && !mobileLoaded ? 'First AI reply loads 397 MB · Chats stay here'
     : 'Chats stay on this device';
 }
 for (const key of ['calculator', 'wiki']) {
@@ -557,6 +598,22 @@ async function generate(question, selected, retry) {
       : excerpts;
     if (!selected && chat.files?.length > 1) {
       evidence = excerpts.map((body, i) => '[' + turn.sources[i] + '] ' + body);
+    }
+    if (inBrowser) {
+      const { answer } = await import('./browser.js');
+      const finish = await answer(model, {
+        question: prompt, detailed: useDetail, history: evidence.length ? [] : history, excerpts: evidence, memory
+      }, request.signal, status => { output.textContent = status; }, text => {
+        const follow = stage.scrollHeight - stage.scrollTop - stage.clientHeight < 90;
+        turn.reply += text;
+        output.textContent = turn.reply;
+        if (follow) stage.scrollTop = stage.scrollHeight;
+      });
+      if (model === starterModel) mobileLoaded = true;
+      updatePrivacy();
+      if (!turn.reply.trim()) throw Error('Incomplete reply. Try again.');
+      if (finish === 'maxTokens') turn.note = 'I hit the reply limit. Say “continue” for the rest.';
+      return;
     }
     const response = await fetch('/chat', {
       method: 'POST', headers: { 'Content-Type':'application/json' },
