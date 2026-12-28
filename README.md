@@ -15,9 +15,17 @@ npm start
 
 Open **http://127.0.0.1:3000**. Installation requires internet and roughly 2 GB of free disk on Linux x64. Platform packages vary. After installation, use `npm start` offline. Stop with Ctrl+C. Prebuilt node-llama-cpp binaries must be available for your platform.
 
+## Psycho 1.1
+
+Psycho 1.1 pairs Qwen3-0.6B with a small, locally trained [LoRA adapter](training/README.md). The first training pass targets how Psycho identifies itself and when it ends an answer. The adapter ships with the app. Running it requires no Python, GPU or training step.
+
+Try “Tell me your name and nothing else.” in a new chat. Choose **Psycho 1.1 · Base** in the model menu and repeat in another new chat with the same settings. Both use the same system instructions. The Base option disables the adapter. Other GGUFs, including the optional 1.7B model, run unchanged.
+
+Run `npm run eval:adapter` for a comparison with 12 prompts. For repeatable local training, see the [training guide](training/README.md). It uses original examples. Chats, memory, and uploads stay out of training.
+
 ## Psycho’s voice
 
-Psycho leads with the answer, hunts for overlooked details and uses dry humor when it fits. Sensitive questions call for a gentler tone. The system prompt guides model responses. Short identity, greeting and memory queries use fixed local responses. Computed values and source text keep their original content. Use **Copy code** to copy a fenced code block without its formatting.
+Psycho leads with the answer, hunts for overlooked details and uses dry humor when it fits. Sensitive questions call for a gentler tone. The system prompt guides model responses. The model generates introductions. Short greetings, thanks, model selection and memory queries use fixed local responses. Computed values and source text keep their original content. Use **Copy code** to copy a fenced code block without its formatting.
 
 ![The Psycho signature and a local calculation](docs/character.png)
 
@@ -53,7 +61,7 @@ Ordinary chat sees up to eight previous exchanges within a 4,096-token context. 
 
 Run `npm run model:large` in the project folder and restart Psycho. Choose **Psycho 1.1 · 1.7B** in the model menu. This downloads a 1.11 GB [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) Q4_K_M quantization by Unsloth from [Docker Hub](https://hub.docker.com/r/ai/qwen3) and verifies the pinned SHA-256 before installing it. No Docker daemon or paid API is needed. The smaller 0.6B model remains the default.
 
-`npm run benchmark` runs six prompts on the installed variants in separate processes. One Linux CPU run produced these results.
+`npm run benchmark` runs six prompts on the installed variants in separate processes. This historical Linux CPU run used v1.4, before the first adapter.
 
 | Variant | Passed answer and format checks | Total time | Peak process RSS |
 | --- | ---: | ---: | ---: |
@@ -65,15 +73,15 @@ Both produced the expected facts in this small sample. Misses included extra wor
 ## Move between devices or accounts
 
 - **Code** travels with Git. Read [HANDOFF.md](HANDOFF.md) to continue development.
-- **Chats** live in local storage for this browser profile and address. Use **Chat backups → Export all chats** before changing devices or clearing storage. Import the JSON in the other browser. v1.4 reads older single-file backups and writes version 2. Keep a v1 backup for rolling back to older releases. Keep it private. It includes plain-text messages, attachments and excerpts.
-- **Model files** stay outside Git. The default model is reconstructed automatically. Copy custom GGUFs separately.
+- **Chats** live in local storage for this browser profile and address. Use **Chat backups → Export all chats** before changing devices or clearing storage. Import the JSON in the other browser. v1.5 reads older single-file backups and writes version 2. Keep a v1 backup for rolling back to older releases. Keep it private. It includes plain-text messages, attachments and excerpts.
+- **The trained adapter** travels with Git. The base model is reconstructed automatically from the installed packages. Copy custom GGUFs separately.
 
 ## Continue development
 
 Clone [TheNextGenius/Psycho-AI](https://github.com/TheNextGenius/Psycho-AI) with Git. To work from a second account, fork the repository or request collaborator access. To restore from the portable backup instead, run the following in the folder containing the bundle.
 
 ```sh
-git clone -o backup Psycho-1.4.bundle Psycho
+git clone -o backup Psycho-1.5.bundle Psycho
 cd Psycho
 git remote add origin https://github.com/TheNextGenius/Psycho-AI.git
 git fetch origin
@@ -96,6 +104,6 @@ These examples were used during development. They are a small regression check, 
 
 `npm test` checks retrieval, backups and the local HTTP server without installing weights. `npm run smoke` after installation runs actual inference. Sampling can produce different wording.
 
-The starter model is [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) (Apache-2.0), [quantized by Unsloth](https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/tree/50968a4468ef4233ed78cd7c3de230dd1d61a56b) as Q4_K_M. Five pinned TriPilot npm data packages include the original notices. Psycho checks the assembled GGUF against its pinned SHA-256 before use. Inference uses [node-llama-cpp](https://github.com/withcatai/node-llama-cpp). Review third-party licenses before redistributing weights.
+The frozen base for Psycho 1.1 is [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) (Apache-2.0), [quantized by Unsloth](https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/tree/50968a4468ef4233ed78cd7c3de230dd1d61a56b) as Q4_K_M. Five pinned TriPilot npm data packages include the original notices. Psycho checks the assembled GGUF against its pinned SHA-256 before use. Inference uses [node-llama-cpp](https://github.com/withcatai/node-llama-cpp). Review third-party licenses before redistributing weights.
 
 The interface uses [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) from Fontsource under the [Apache 2.0 license](public/marker-LICENSE.txt). The lettering and mask artwork are served locally.

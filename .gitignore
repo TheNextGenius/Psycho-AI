@@ -7,3 +7,7 @@ models/*
 .env*
 .DS_Store
 psycho-backup*.json
+!training/psycho-1.1.gguf
+__pycache__/
+*.npz
+.venv/

@@ -1,0 +1,7 @@
+Qwen3-0.6B Q4_K_M by Qwen/Unsloth. TriPilot splits the original GGUF into five byte fragments for npm distribution. Concatenating them reproduces the original pinned SHA-256. Individual fragments are not standalone models. Original attribution/license preserved.
+
+Psycho 1.1 — TheNextGenius/Psycho-AI
+The Psycho project trained an independent low-rank update to the final
+feed-forward projection of Qwen3-0.6B on original examples. The adapter is
+distributed under Apache-2.0. The base GGUF is obtained separately and
+remains unchanged. The upstream authors do not endorse this adaptation.

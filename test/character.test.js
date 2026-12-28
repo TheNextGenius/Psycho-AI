@@ -13,7 +13,9 @@ const files = [
 const turns = [{question:'Day?',model:'Psycho 1.1',note:'',reply:'Friday.',excerpts:[]}];
 
 test('identity and memory responses do not intercept substantive questions', () => {
-  assert.match(directAnswer('Who are you?', 'Demo', ''), /Psycho/);
+  for (const question of ['Who are you?', 'What is your name?', 'Introduce yourself']) {
+    assert.equal(directAnswer(question, 'Psycho 1.1', ''), '');
+  }
   assert.match(directAnswer('What model are you?', 'Demo', ''), /Demo/);
   assert.match(directAnswer('What do you remember about me?', 'Demo', 'I prefer Rust.'), /Rust/);
   assert.equal(directAnswer('Hey Psycho, write a haiku', 'Demo', ''), '');

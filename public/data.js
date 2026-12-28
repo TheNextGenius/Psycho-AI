@@ -1,4 +1,5 @@
 export const starterModel = { id: 'psycho-1.1', name: 'Psycho 1.1' };
+export const baseModel = { id: 'psycho-base', name: 'Psycho 1.1 · Base' };
 
 export const maxFiles = 3;
 

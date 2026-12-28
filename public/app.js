@@ -405,6 +405,7 @@ $('#choose').onclick = () => {
   models.forEach(item => button(content, (item === model ? '✓ ' : '') + item.name, () => {
     choose(item); localStorage.model = item.id; dialog.close();
   }));
+  add(content, 'p', 'Psycho 1.1 uses our local fine-tune. Choose Base to try the same model without the training update.');
   if (!models.some(m => m.id === 'psycho-1.1-large.gguf')) {
     add(content, 'p', 'Want more headroom? Run npm run model:large in the project folder for the optional 1.7B model (1.11 GB). Restart Psycho after installation.');
   }
