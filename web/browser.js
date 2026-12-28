@@ -84,7 +84,7 @@ export async function answer(model, { question, history, memory, excerpts, detai
   await load(model, signal, progress);
   signal.throwIfAborted();
   const prompt = excerpts.length ? 'Excerpts:\n' + excerpts.join('\n\n') + '\n\nQuestion: ' + question : question;
-  const system = systemVoice({ modelName: starterModel.name, memory, grounded: excerpts.length > 0, detailed });
+  const system = systemVoice({ modelName: starterModel.name, memory, grounded: excerpts.length > 0, followUp: history.length > 0, detailed });
   const maxTokens = detailed ? 512 : 256;
   const cost = async text => (await engine.tokenize(text)).length;
   let budget = 3072 - maxTokens - 160 - await cost(system + prompt);

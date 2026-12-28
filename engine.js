@@ -95,7 +95,7 @@ export async function createEngine({
     });
     try {
       const systemPrompt = systemVoice({
-        detailed, memory, grounded: excerpts.length > 0,
+        detailed, memory, grounded: excerpts.length > 0, followUp: history.length > 0,
         modelName: file === starter || file === full.id ? starterModel.name : models.find(item => item.id === id).name
       });
       const session = new LlamaChatSession({

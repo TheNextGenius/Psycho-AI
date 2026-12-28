@@ -1,8 +1,8 @@
 import { calculate, isArithmetic } from './calculator.js';
 import { lookupWikipedia } from './wikipedia.js';
-import { directAnswer } from './voice.js';
+import { directAnswer, isEcho, modelHistory, modelMemory } from './voice.js';
 import { indexFiles } from './search.js';
-import { parseBackup, starterModel, serialize, saveChats, maxFiles } from './data.js';
+import { parseBackup, starterModel, serialize, saveChats, maxFiles, loadMemory, saveMemory, memoryLimit } from './data.js';
 
 const inBrowser = document.documentElement.dataset.runtime === 'browser';
 const $ = selector => document.querySelector(selector);
@@ -286,7 +286,11 @@ $('#settings').onclick = () => {
   add(content, 'p', 'Psycho · Local inference. The model can make mistakes. Wikipedia searches require confirmation each time.');
 };
 function readMemory() {
-  return (localStorage.getItem('psycho.memory') || '').slice(0, 600).trim();
+  return loadMemory(localStorage);
+}
+function writeMemory(value) {
+  saveMemory(localStorage, value);
+  memoryStatus();
 }
 function memoryStatus() {
   $('#memory').classList.toggle('saved', Boolean(readMemory()));
@@ -294,27 +298,25 @@ function memoryStatus() {
 memoryStatus();
 $('#memory').onclick = () => {
   modal('Memory');
-  add(content, 'p', 'What should I keep on record? These notes stay in this browser and guide ordinary chats. I leave them out of file and Wikipedia requests.');
+  add(content, 'p', 'Edit notes here or say “Remember that…” in chat. Notes stay in this browser and guide ordinary chats. I leave them out of file and Wikipedia requests.');
   const notes = add(content, 'textarea');
   notes.id = 'notes';
-  notes.maxLength = 600;
+  notes.maxLength = memoryLimit;
   notes.rows = 5;
   notes.value = readMemory();
   notes.placeholder = 'Call me Alex. I prefer Python and short explanations.';
   notes.setAttribute('aria-label', 'Memory notes');
   const count = add(content, 'small');
-  notes.oninput = () => { count.textContent = notes.value.length + ' / 600'; };
+  notes.oninput = () => { count.textContent = notes.value.length + ' / ' + memoryLimit; };
   notes.oninput();
   const warning = add(content, 'p', 'Keep secrets out. Clearing memory won’t erase past answers. Notes are separate from chat backups.');
   const storeNotes = value => {
     try {
-      if (value) localStorage.setItem('psycho.memory', value);
-      else localStorage.removeItem('psycho.memory');
+      writeMemory(value);
     } catch {
       warning.textContent = 'No space left. Your previous memory is unchanged.';
       return;
     }
-    memoryStatus();
     dialog.close();
     document.body.classList.remove('open');
     notify(value ? 'On record. I’ll keep it in mind.' : 'Memory cleared.');
@@ -536,14 +538,42 @@ function submitQuestion(question, selected, retry = false) {
   button(content, 'Cancel', () => dialog.close()).focus();
 }
 
+async function streamModel(data, signal, progress, emit) {
+  if (inBrowser) {
+    const { answer } = await import('./browser.js');
+    const finish = await answer(model, data, signal, progress, emit);
+    if (model === starterModel) mobileLoaded = true;
+    updatePrivacy();
+    return finish === 'maxTokens';
+  }
+  const response = await fetch('/chat', {
+    method: 'POST', headers: { 'Content-Type':'application/json' },
+    signal, body: JSON.stringify({ id: model.id, ...data })
+  });
+  if (!response.ok) throw Error(await response.text());
+  let pending = '', limited;
+  for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+    const lines = (pending + chunk).split('\n');
+    pending = lines.pop();
+    for (const line of lines) {
+      const event = JSON.parse(line);
+      if (event.error) throw Error(event.error);
+      if (event.done) limited = Boolean(event.limited);
+      if (event.text) emit(event.text);
+    }
+  }
+  if (limited === undefined) throw Error('Incomplete reply. Try again.');
+  return limited;
+}
+
 async function generate(question, selected, retry) {
   if (request) return;
   if (!model && selected !== 'calculator') return notify('Start the local server to chat.');
   if (!question) return input.focus();
   if (retry) chat.turns.pop();
-  const history = chat.turns.filter(t => t.reply).slice(-8).map(t => [t.question, t.reply]);
+  const recent = chat.turns.slice(-8).filter(t => t.reply.trim() && !t.tool && !t.excerpts.length);
+  const history = recent.map(t => [t.question, t.reply]);
   const excerpts = [];
-  const selectedId = model?.id;
   const useDetail = detailed;
   const turn = { question, model: model?.name || starterModel.name, reply: '', note: '', excerpts };
   if (selected) turn.tool = selected;
@@ -557,12 +587,14 @@ async function generate(question, selected, retry) {
   send.setAttribute('aria-label', 'Stop reply');
   render();
   const output = $('article:last-child .answer');
-  let complete = false;
   try {
     const memory = !selected && !chat.files?.length ? readMemory() : '';
     if (!selected && !chat.files?.length) {
-      turn.reply = directAnswer(question, turn.model, memory);
-      if (turn.reply) return;
+      turn.reply = directAnswer(question, turn.model, memory, { history, save: writeMemory });
+      if (turn.reply) {
+        turn.local = true;
+        return;
+      }
     }
     if (selected === 'calculator') {
       turn.reply = calculate(question);
@@ -599,44 +631,32 @@ async function generate(question, selected, retry) {
     if (!selected && chat.files?.length > 1) {
       evidence = excerpts.map((body, i) => '[' + turn.sources[i] + '] ' + body);
     }
-    if (inBrowser) {
-      const { answer } = await import('./browser.js');
-      const finish = await answer(model, {
-        question: prompt, detailed: useDetail, history: evidence.length ? [] : history, excerpts: evidence, memory
+    const context = evidence.length ? [] : modelHistory(history.filter((_, i) => !recent[i].local));
+    const notes = evidence.length ? '' : modelMemory(question, memory, history);
+    const run = async (prior, detail) => {
+      turn.reply = turn.note = '';
+      const limited = await streamModel({
+        question: prompt, history: prior, detailed: detail, excerpts: evidence, memory: notes
       }, request.signal, status => { output.textContent = status; }, text => {
         const follow = stage.scrollHeight - stage.scrollTop - stage.clientHeight < 90;
         turn.reply += text;
         output.textContent = turn.reply;
         if (follow) stage.scrollTop = stage.scrollHeight;
       });
-      if (model === starterModel) mobileLoaded = true;
-      updatePrivacy();
       if (!turn.reply.trim()) throw Error('Incomplete reply. Try again.');
-      if (finish === 'maxTokens') turn.note = 'I hit the reply limit. Say “continue” for the rest.';
-      return;
-    }
-    const response = await fetch('/chat', {
-      method: 'POST', headers: { 'Content-Type':'application/json' },
-      signal: request.signal, body: JSON.stringify({ id: selectedId, question: prompt, detailed: useDetail,
-        history: evidence.length ? [] : history, excerpts: evidence, memory })
-    });
-    if (!response.ok) throw Error(await response.text());
-    let pending = '';
-    for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
-      const lines = (pending + chunk).split('\n');
-      pending = lines.pop();
-      for (const line of lines) {
-        const event = JSON.parse(line);
-        if (event.error) throw Error(event.error);
-        if (event.done) complete = true;
-        if (event.limited) turn.note = 'I hit the reply limit. Say “continue” for the rest.';
-        if (event.text) turn.reply += event.text;
+      turn.note = limited ? 'I hit the reply limit. Say “continue” for the rest.' : '';
+    };
+    await run(context, useDetail);
+    if (isEcho(question, turn.reply, context)) {
+      request.signal.throwIfAborted();
+      output.textContent = 'Checking that answer…';
+      await run([], false);
+      if (isEcho(question, turn.reply, context)) {
+        turn.local = true;
+        turn.reply = 'I’m repeating myself. Can you rephrase the question?';
+        turn.note = '';
       }
-      const follow = stage.scrollHeight - stage.scrollTop - stage.clientHeight < 90;
-      output.textContent = turn.reply;
-      if (follow) stage.scrollTop = stage.scrollHeight;
     }
-    if (!complete || !turn.reply.trim()) throw Error('Incomplete reply. Try again.');
   } catch (error) {
     turn.note = request.signal.aborted ? 'Reply stopped.' : error.message.slice(0, 500);
   } finally {

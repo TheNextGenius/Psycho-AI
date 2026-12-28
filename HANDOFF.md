@@ -1,11 +1,11 @@
 # Continue Psycho
 
-App release 1.7.0 uses the name Psycho for the app and assistant. Reserve Psycho 1.1 for the default model. Existing chat labels migrate on load. An optional 1.7B GGUF is available through `npm run model:large`. The app prefers the standalone Full model when installed, subject to the saved model choice. Otherwise the default is the 4-bit 0.6B starter with its adapter. Keep the default path usable without an API key. New accounts can start from this file, the README and the Git history. No previous chat is needed.
+App release 1.8.0 uses the name Psycho for the app and assistant. Reserve Psycho 1.1 for the default model. Existing chat labels migrate on load. An optional 1.7B GGUF is available through `npm run model:large`. The app prefers the standalone Full model when installed, subject to the saved model choice. Otherwise the default is the 4-bit 0.6B starter with its adapter. Keep the default path usable without an API key. New accounts can start from this file, the README and the Git history. No previous chat is needed.
 
 ## Voice and user control
 
-- `character.js` defines the model voice. `public/voice.js` handles exact greeting, model selection and memory prompts. The model generates introductions. Keep answers direct, with restraint on sensitive subjects. Keep calculations, copied code and source text intact.
-- `public/data.js` upgrades old attachments in memory. Validated version 2 snapshots replace saved chats in one local storage write. `psycho.memory` is a separate, explicit user note. Never include it in external lookups.
+- `character.js` defines the model voice. `public/voice.js` handles local time, greetings, model selection and user identity. It filters long repeated answers and old local commands before inference. The UI retries a suspected echo once with an empty history. The model generates introductions. Keep answers direct, with restraint on sensitive subjects. Keep calculations, copied code and source text intact.
+- `public/data.js` upgrades old attachments in memory. Validated version 2 snapshots replace saved chats in one local storage write. `psycho.memory` holds up to 600 characters. Save only from the Memory editor or an explicit chat command. Keep names and creator claims scoped to the browser. Never infer saved notes from restored transcripts. Never include it in external lookups.
 - `eval/models.js` compares the installed variants. Read the README for measurements and limitations.
 
 ## Training
@@ -16,7 +16,7 @@ See [training/README.md](training/README.md) for the adapter, training method, l
 
 ## Browser edition
 
-See [web/README.md](web/README.md) for iPhone setup, cache behavior and the GitHub Pages workflow. The browser build sets a runtime flag on the same HTML. It uses the browser worker for model replies. Preserve relative URLs for project sites and the server’s loopback-only defaults. Always test a fresh download, a second message, cancellation, a file answer, and Full file selection before changing the inference runtime.
+See [web/README.md](web/README.md) for iPhone setup, cache behavior and the GitHub Pages workflow. The build uses the package version for UI module cache invalidation. Keep model URLs stable. It sets a runtime flag on the same HTML. It uses the browser worker for model replies. Preserve relative URLs for project sites and the server’s loopback-only defaults. Always test a fresh download, a second message, cancellation, a file answer, and Full file selection before changing the inference runtime.
 
 ## Where things live
 

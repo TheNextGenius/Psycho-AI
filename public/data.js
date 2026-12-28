@@ -32,6 +32,7 @@ export function parseBackup(json) {
       if (!str(turn?.question, 6000) || !str(turn.reply, 12000) || !str(turn.model, 255) ||
           !str(turn.note, 500) || !Array.isArray(turn.excerpts) ||
           turn.excerpts.length > 3 || !turn.excerpts.every(s => str(s, 900))) throw Error('Invalid message.');
+      if (turn.local !== undefined && typeof turn.local !== 'boolean') throw Error('Invalid message flag.');
       if (turn.sources !== undefined && (!Array.isArray(turn.sources) ||
           turn.sources.length !== turn.excerpts.length ||
           !turn.sources.every(s => str(s, 320)))) throw Error('Invalid source labels.');
@@ -48,4 +49,18 @@ export function parseBackup(json) {
     }
   }
   return backup.chats;
+}
+
+export const memoryLimit = 600;
+const memoryKey = 'psycho.memory';
+
+export function loadMemory(storage) {
+  return (storage.getItem(memoryKey) || '').slice(0, memoryLimit).trim();
+}
+
+export function saveMemory(storage, value) {
+  if (value.length > memoryLimit) throw Error('Memory full.');
+  if (value) storage.setItem(memoryKey, value);
+  else storage.removeItem(memoryKey);
+  if (loadMemory(storage) !== value) throw Error('Could not verify memory.');
 }

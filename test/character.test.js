@@ -19,7 +19,7 @@ test('identity and memory responses do not intercept substantive questions', () 
   assert.match(directAnswer('What model are you?', 'Demo', ''), /Demo/);
   assert.match(directAnswer('What do you remember about me?', 'Demo', 'I prefer Rust.'), /Rust/);
   assert.equal(directAnswer('Hey Psycho, write a haiku', 'Demo', ''), '');
-  assert.equal(directAnswer('What is my name?', 'Demo', ''), '');
+  assert.match(directAnswer('What is my name?', 'Demo', ''), /don’t have your name/);
 });
 
 test('the system voice keeps memory out of evidence requests', () => {

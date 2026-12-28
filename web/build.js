@@ -15,13 +15,22 @@ for (const file of ['app.js', 'style.css', 'calculator.js', 'data.js', 'voice.js
   'search.js', 'search-worker.js', 'mask.png', 'mark.svg', 'marker.woff2', 'marker-LICENSE.txt']) {
   await copy('public/' + file, file);
 }
+const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+// Version the UI modules together so a cached phone tab cannot mix releases.
+// Keep the large model URLs stable so browsers can reuse verified weights.
+const versioned = source => source.replace(/(["'])(\.\/[\w-]+\.js)\1/g, (_, quote, path) =>
+  quote + path + '?v=' + version + quote);
 const html = await readFile(join(root, 'public/index.html'), 'utf8');
-await writeFile(join(dist, 'index.html'), html.replace('<html lang="en">', '<html lang="en" data-runtime="browser">'));
+await writeFile(join(dist, 'index.html'), versioned(html).replace('<html lang="en">', '<html lang="en" data-runtime="browser">'));
 await copy('node_modules/@ternlight/base/LICENSE', 'ternlight-LICENSE.txt');
 await copy('character.js', 'character.js');
 await copy('web/browser.js', 'browser.js');
 await copy('web/full-parts.json', 'full-parts.json');
 await copy('model-info.js', 'model-info.js');
+for (const file of ['app.js', 'browser.js', 'voice.js']) {
+  const path = join(dist, file);
+  await writeFile(path, versioned(await readFile(path, 'utf8')));
+}
 for (const file of ['tern_engine.js', 'tern_engine_bg.wasm']) {
   await copy('node_modules/@ternlight/base/pkg-web/' + file, file);
 }

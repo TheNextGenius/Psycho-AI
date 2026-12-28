@@ -8,7 +8,7 @@ Open the published site in Safari. Try “What is the capital of Japan?” over 
 
 Psycho 1.1 uses the same 4-bit base and trained identity adapter as the lightweight desktop edition. To use the exact [Full release](../training/FULL.md), tap the model name, save the 1.2 GB model to Files and tap **Choose Full from Files**. The browser checks the file against its release fingerprints without uploading it. Select it again after reloading the page. Full needs more working memory and can take over a minute to answer. A phone under memory pressure may close the tab. Use the default if this happens.
 
-Chat history and memory use this browser profile’s local storage. The public host serves static files and can see file requests. Chat text and attachments stay in your browser. The optional Wikipedia search sends only a confirmed search query. The browser version has a 3,072-token context and caps replies at 256 or 512 tokens.
+Ask “What time is it?” to use the phone clock. To save a name, say “Remember that my name is Alex” and check **Memory** in the sidebar. These actions need no model download. Chat history and memory use this browser profile’s local storage. Returning in a different app’s built-in browser may open a separate profile. The public host serves static files and can see file requests. Chat text and attachments stay in your browser. The optional Wikipedia search sends only a confirmed search query. The browser version has a 3,072-token context and caps replies at 256 or 512 tokens.
 
 ## Build
 

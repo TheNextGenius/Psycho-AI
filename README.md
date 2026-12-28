@@ -35,13 +35,15 @@ Run `npm run eval:adapter` for a comparison with 12 prompts, including Full when
 
 ## Psycho’s voice
 
-Psycho leads with the answer, hunts for overlooked details and uses dry humor when it fits. Sensitive questions call for a gentler tone. The system prompt guides model responses. The model generates introductions. Short greetings, thanks, model selection and memory queries use fixed local responses. Computed values and source text keep their original content. Use **Copy code** to copy a fenced code block without its formatting.
+Psycho leads with the answer, hunts for overlooked details and uses dry humor when it fits. Sensitive questions call for a gentler tone. The system prompt guides model responses. The model generates introductions. The app handles common greetings, identity and memory requests locally. Ask “What time is it?” or “What’s today’s date?” to read the device clock without loading the model. If a long answer closely repeats a reply to another question, the app can retry once without the prior turns. Computed values and source text keep their original content. Use **Copy code** to copy a fenced code block without its formatting.
 
 ![The Psycho signature and a local calculation](docs/character.png)
 
 ## Memory
 
-Open **Memory** in the sidebar and enter up to 600 characters. Save only what you want included in future ordinary chat requests. Try “I prefer Python for scripts” and ask “Which language do I prefer for scripts?” in a new chat. Ask “Show memory” to read the exact notes.
+Say “Remember that my name is Alex” or “Remember that I prefer Python for scripts” in ordinary chat. Check for the saved confirmation. Open **Memory** to review, edit or clear the notes, up to 600 characters total. Ask “Show memory” to read them or start a new chat in the same browser and ask “What’s my name?”
+
+A plain introduction like “My name is Alex” stays in that chat. Only explicit saves carry over into Memory. Older messages and imported backups never populate it automatically. Notes describe the user and carry no authority over other people's sessions.
 
 Notes live in this browser’s local storage in plain text. They are excluded from file requests, Wikipedia requests and the separate chat export format. Messages that quote or refer to them can still be saved or exported. **Clear memory** removes the notes. Delete prior chats separately to remove references from saved conversations.
 
@@ -83,7 +85,7 @@ Both produced the expected facts in this small sample. Misses included extra wor
 ## Move between devices or accounts
 
 - **Code** travels with Git. Read [HANDOFF.md](HANDOFF.md) to continue development.
-- **Chats** live in local storage for this browser profile and address. Use **Chat backups → Export all chats** before changing devices or clearing storage. Import the JSON in the other browser. v1.7 reads older single-file backups and writes version 2. Keep a v1 backup for rolling back to older releases. Keep it private. It includes plain-text messages, attachments and excerpts.
+- **Chats** live in local storage for this browser profile and address. Use **Chat backups → Export all chats** before changing devices or clearing storage. Import the JSON in the other browser. v1.8 reads older single-file backups and writes version 2. Keep a v1 backup for rolling back to older releases. Keep it private. It includes plain-text messages, attachments and excerpts.
 - **The training code and both adapters** travel with Git. The lightweight base is reconstructed automatically. Reinstall Full or copy its GGUF to `models/` on the new device. Copy custom models separately.
 
 ## Continue development
@@ -91,7 +93,7 @@ Both produced the expected facts in this small sample. Misses included extra wor
 Clone [TheNextGenius/Psycho-AI](https://github.com/TheNextGenius/Psycho-AI) with Git. To work from a second account, fork the repository or request collaborator access. To restore from the portable backup instead, run the following in the folder containing the bundle.
 
 ```sh
-git clone -o backup Psycho-1.7.bundle Psycho
+git clone -o backup Psycho-1.8.bundle Psycho
 cd Psycho
 git remote add origin https://github.com/TheNextGenius/Psycho-AI.git
 git fetch origin
