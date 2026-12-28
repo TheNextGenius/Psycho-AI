@@ -11,3 +11,5 @@ psycho-backup*.json
 __pycache__/
 *.npz
 .venv/
+!training/psycho-full-adapter.gguf
+*.safetensors

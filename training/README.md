@@ -1,6 +1,8 @@
-# Psycho 1.1 model card
+# Psycho 1.1 lightweight model card
 
-Psycho 1.1 is a local adaptation of [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B). Its first adapter targets self-identification and short replies. The app applies it by default. Choose **Psycho 1.1 · Base** to disable it. Both options use the same system voice. The adapter requires this exact base and cannot run independently.
+For the standalone 16-bit edition, see [Psycho 1.1 Full](FULL.md).
+
+Psycho 1.1 is a local adaptation of [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B). Its first adapter targets self-identification and short replies. The app applies it to the lightweight model. Choose **Psycho 1.1 · Base** to disable it. Both options use the same system voice. The adapter requires this exact base and cannot run independently.
 
 | Property | Value |
 | --- | --- |

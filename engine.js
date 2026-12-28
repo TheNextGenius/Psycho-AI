@@ -6,7 +6,8 @@ import { pipeline } from 'node:stream/promises';
 import { join } from 'node:path';
 import { getLlama, LlamaChatSession, QwenChatWrapper } from 'node-llama-cpp';
 
-import { large } from './model-info.js';
+import { full, large } from './model-info.js';
+import { verify } from './download.js';
 import { systemVoice } from './character.js';
 import { starterModel, baseModel } from './public/data.js';
 
@@ -49,14 +50,26 @@ export async function prepare() {
 export async function createEngine({
   adapter = join(import.meta.dirname, 'training', 'psycho-1.1.gguf')
 } = {}) {
-  await prepare();
+  await mkdir(folder, { recursive: true });
+  const files = await readdir(folder, { withFileTypes: true });
+  const installed = files.some(file => file.isFile() && file.name === full.id);
+  if (installed && !await verify(join(folder, full.id), full)) {
+    throw Error('Unexpected Psycho Full weights. Move the file aside and run npm run model:full.');
+  }
+  // The standalone model can run without reading the quantized base or LoRA.
+  let prepared = false;
+  if (!installed) {
+    await prepare();
+    prepared = true;
+  }
   const llama = await getLlama({
     gpu: process.env.PSYCHO_GPU === 'auto' ? 'auto' : false,
     maxThreads: Math.min(8, availableParallelism()), build: 'never', skipDownload: true
   });
   const models = [starterModel, baseModel];
-  for (const file of await readdir(folder, { withFileTypes: true })) {
-    if (file.isFile() && file.name !== starter && file.name.endsWith('.gguf')) {
+  if (installed) models.unshift({ id: full.id, name: full.name });
+  for (const file of files) {
+    if (file.isFile() && file.name !== starter && file.name !== full.id && file.name.endsWith('.gguf')) {
       models.push({ id: file.name, name: file.name === large.id ? large.name : file.name.slice(0, -5) });
     }
   }
@@ -65,6 +78,10 @@ export async function createEngine({
   async function answer({ id, question, history, excerpts, detailed, memory }, signal, emit) {
     if (!models.some(m => m.id === id)) throw new Error('Unknown model');
     const file = id === starterModel.id || id === baseModel.id ? starter : id;
+    if (file === starter && !prepared) {
+      await prepare();
+      prepared = true;
+    }
     if (file !== current) {
       current = undefined;
       await model?.dispose();
@@ -79,11 +96,11 @@ export async function createEngine({
     try {
       const systemPrompt = systemVoice({
         detailed, memory, grounded: excerpts.length > 0,
-        modelName: file === starter ? starterModel.name : models.find(item => item.id === id).name
+        modelName: file === starter || file === full.id ? starterModel.name : models.find(item => item.id === id).name
       });
       const session = new LlamaChatSession({
         contextSequence: context.getSequence(), systemPrompt,
-        chatWrapper: file === starter || id === large.id ? new QwenChatWrapper({ thoughts: 'discourage' }) : 'auto'
+        chatWrapper: [starter, full.id, large.id].includes(file) ? new QwenChatWrapper({ thoughts: 'discourage' }) : 'auto'
       });
       const prompt = excerpts.length
         ? 'Excerpts:\n' + excerpts.join('\n\n') + '\n\nQuestion: ' + question : question;

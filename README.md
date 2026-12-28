@@ -1,6 +1,6 @@
 # Psycho
 
-Psycho is a local AI assistant. Its default model is **Psycho 1.1**. The app supports streaming answers, searchable chats and local file Q&A. No account or paid API required. The starter model is small enough for CPU inference. The model can be wrong. Check important claims against the sources.
+Psycho is a local AI assistant. Its model is **Psycho 1.1**. The app supports streaming answers, searchable chats and local file Q&A. No account or paid API required. The starter model is small enough for CPU inference. The model can be wrong. Check important claims against the sources.
 
 ![Psycho chat interface](docs/psycho.png)
 
@@ -15,13 +15,19 @@ npm start
 
 Open **http://127.0.0.1:3000**. Installation requires internet and roughly 2 GB of free disk on Linux x64. Platform packages vary. After installation, use `npm start` offline. Stop with Ctrl+C. Prebuilt node-llama-cpp binaries must be available for your platform.
 
-## Psycho 1.1
+## Psycho 1.1 · Full
+
+Full is a standalone local model. It includes all 596,049,920 unique parameters, a tokenizer, a chat template and a merged Psycho training update. It uses more disk and memory than the 4-bit starter. The app still works offline after installation.
+
+To install the release, run `npm run model:full` and restart. The installer verifies a 1.2 GB file. New profiles select Full when installed. If you have a saved model preference, choose **Psycho 1.1 · Full** from the top bar. The [standalone model card](training/FULL.md) explains what changed, how to use the GGUF elsewhere, and how to train another iteration.
+
+## Psycho 1.1 · Lightweight edition
 
 Psycho 1.1 pairs Qwen3-0.6B with a small, locally trained [LoRA adapter](training/README.md). The first training pass targets how Psycho identifies itself and when it ends an answer. The adapter ships with the app. Running it requires no Python, GPU or training step.
 
 Try “Tell me your name and nothing else.” in a new chat. Choose **Psycho 1.1 · Base** in the model menu and repeat in another new chat with the same settings. Both use the same system instructions. The Base option disables the adapter. Other GGUFs, including the optional 1.7B model, run unchanged.
 
-Run `npm run eval:adapter` for a comparison with 12 prompts. For repeatable local training, see the [training guide](training/README.md). It uses original examples. Chats, memory, and uploads stay out of training.
+Run `npm run eval:adapter` for a comparison with 12 prompts, including Full when installed. For repeatable local training, see the [training guide](training/README.md). It uses original examples. Chats, memory, and uploads stay out of training.
 
 ## Psycho’s voice
 
@@ -73,15 +79,15 @@ Both produced the expected facts in this small sample. Misses included extra wor
 ## Move between devices or accounts
 
 - **Code** travels with Git. Read [HANDOFF.md](HANDOFF.md) to continue development.
-- **Chats** live in local storage for this browser profile and address. Use **Chat backups → Export all chats** before changing devices or clearing storage. Import the JSON in the other browser. v1.5 reads older single-file backups and writes version 2. Keep a v1 backup for rolling back to older releases. Keep it private. It includes plain-text messages, attachments and excerpts.
-- **The trained adapter** travels with Git. The base model is reconstructed automatically from the installed packages. Copy custom GGUFs separately.
+- **Chats** live in local storage for this browser profile and address. Use **Chat backups → Export all chats** before changing devices or clearing storage. Import the JSON in the other browser. v1.6 reads older single-file backups and writes version 2. Keep a v1 backup for rolling back to older releases. Keep it private. It includes plain-text messages, attachments and excerpts.
+- **The training code and both adapters** travel with Git. The lightweight base is reconstructed automatically. Reinstall Full or copy its GGUF to `models/` on the new device. Copy custom models separately.
 
 ## Continue development
 
 Clone [TheNextGenius/Psycho-AI](https://github.com/TheNextGenius/Psycho-AI) with Git. To work from a second account, fork the repository or request collaborator access. To restore from the portable backup instead, run the following in the folder containing the bundle.
 
 ```sh
-git clone -o backup Psycho-1.5.bundle Psycho
+git clone -o backup Psycho-1.6.bundle Psycho
 cd Psycho
 git remote add origin https://github.com/TheNextGenius/Psycho-AI.git
 git fetch origin

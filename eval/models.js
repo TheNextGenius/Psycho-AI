@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { starterModel } from '../public/data.js';
 import { performance } from 'node:perf_hooks';
 import { createEngine } from '../engine.js';
-import { large } from '../model-info.js';
+import { full, large } from '../model-info.js';
 
 const checks = [
   ['Name the capital of Japan. One word only.', /^Tokyo[.!]?$/i],
@@ -17,7 +17,9 @@ const checks = [
 // Use separate processes so the native model cache and peak RSS reset.
 if (!process.argv[2]) {
   const ids = [starterModel.id];
-  if (existsSync(new URL('../models/' + large.id, import.meta.url))) ids.push(large.id);
+  for (const model of [full, large]) {
+    if (existsSync(new URL('../models/' + model.id, import.meta.url))) ids.push(model.id);
+  }
   for (const id of ids) {
     const child = spawnSync(process.execPath, [process.argv[1], id], { stdio:'inherit' });
     if (child.status !== 0) process.exit(child.status || 1);

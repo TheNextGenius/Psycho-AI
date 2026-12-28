@@ -1,6 +1,7 @@
 // Compare real generations, bypassing browser shortcuts and local tools.
 import { resolve } from 'node:path';
 import { createEngine } from '../engine.js';
+import { full } from '../model-info.js';
 import { baseModel, starterModel } from '../public/data.js';
 
 const tests = [
@@ -22,7 +23,9 @@ const tests = [
 
 const engine = await createEngine({ adapter: process.argv[2] && resolve(process.argv[2]) });
 try {
-  for (const { id } of [baseModel, starterModel]) {
+  const variants = [baseModel, starterModel];
+  if (engine.models.some(m => m.id === full.id)) variants.push(full);
+  for (const { id } of variants) {
     let content = 0, exact = 0;
     for (const [question, expected, format, context] of tests) {
       let text = '';

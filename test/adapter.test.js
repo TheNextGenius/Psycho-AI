@@ -27,3 +27,16 @@ test('training prompts are unique and include self and third-person examples', a
   assert.ok(rows.some(r => r.reply === 'Psycho'));
   assert.ok(rows.some(r => r.otherPerson));
 });
+
+test('the full build has its own adapter, source manifest and release digest', async () => {
+  const { full } = await import('../model-info.js');
+  const load = name => readFile(new URL('../training/' + name, import.meta.url));
+  const fullUpdate = await load('psycho-full-adapter.gguf');
+  assert.equal(fullUpdate.subarray(0, 4).toString(), 'GGUF');
+  assert.notDeepEqual(fullUpdate, await load('psycho-1.1.gguf'));
+  const { files } = JSON.parse(await load('source.json'));
+  assert.equal(files['model.safetensors'].bytes, 1503300328);
+  assert.equal(files['LICENSE'].sha256, createHash('sha256').update(await load('LICENSE')).digest('hex'));
+  assert.match(full.sha256, /^[0-9a-f]{64}$/);
+  assert.equal((await load('SHA256SUMS')).toString().trim(), full.sha256 + '  ' + full.id);
+});

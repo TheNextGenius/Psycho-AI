@@ -5,3 +5,12 @@ The Psycho project trained an independent low-rank update to the final
 feed-forward projection of Qwen3-0.6B on original examples. The adapter is
 distributed under Apache-2.0. The base GGUF is obtained separately and
 remains unchanged. The upstream authors do not endorse this adaptation.
+
+Psycho 1.1 Full — TheNextGenius/Psycho-AI
+Based on Qwen/Qwen3-0.6B, distributed under Apache License 2.0.
+The full edition uses the BF16 safetensors distribution of Qwen3-0.6B
+from Docker Hub (ai/qwen3, 0.6b-safetensors). It shares identical tied
+embeddings, converts the weights to GGUF, merges a separately fitted
+rank-three update into the final feed-forward down projection and adds
+default Psycho instructions to the chat template. The merged projection
+and normalization weights use FP32. Other matrices retain BF16 precision.

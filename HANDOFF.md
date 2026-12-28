@@ -1,6 +1,6 @@
 # Continue Psycho
 
-App release 1.5.0 uses the name Psycho for the app and assistant. Reserve Psycho 1.1 for the default model. Existing chat labels migrate on load. An optional 1.7B GGUF is available through `npm run model:large`. The default is the 0.6B starter with the Psycho 1.1 identity adapter. Keep the default path usable without an API key. New accounts can start from this file, the README and the Git history. No previous chat is needed.
+App release 1.6.0 uses the name Psycho for the app and assistant. Reserve Psycho 1.1 for the default model. Existing chat labels migrate on load. An optional 1.7B GGUF is available through `npm run model:large`. The app prefers the standalone Full model when installed, subject to the saved model choice. Otherwise the default is the 4-bit 0.6B starter with its adapter. Keep the default path usable without an API key. New accounts can start from this file, the README and the Git history. No previous chat is needed.
 
 ## Voice and user control
 
@@ -9,6 +9,8 @@ App release 1.5.0 uses the name Psycho for the app and assistant. Reserve Psycho
 - `eval/models.js` compares the installed variants. Read the README for measurements and limitations.
 
 ## Training
+
+The [Full model card](training/FULL.md) documents the 16-bit build. The complete pinned source stays under ignored `models/source/`. Keep its tokenizer, architecture and Apache credits intact. Use the Full adapter with the original BF16 source, never with the 4-bit starter. The released GGUF already contains the update.
 
 See [training/README.md](training/README.md) for the adapter, training method, limitations and comparison commands. The original weights stay frozen. The adapter, examples and trainer travel together in Git. The model picker offers the original as **Psycho 1.1 · Base**. Use a new chat for comparison so history does not give away previous replies. Keep both versions on the same system prompt.
 
@@ -22,7 +24,7 @@ See [training/README.md](training/README.md) for the adapter, training method, l
 
 ## Next milestones
 
-1. **v1.6 — Reliability.** Improve exact-format adherence with a broader training objective. Separate the development prompts from a fresh evaluation set. Include user names, authors, conflicting evidence, code and multiple languages. Compare regressions against both the base and the last released adapter.
+1. **v1.7 — Reliability.** Improve exact-format adherence with a broader training objective. Separate the development prompts from a fresh evaluation set. Include user names, authors, conflicting evidence, code and multiple languages. Compare regressions against both the base and the last released adapter.
 2. Add tests for contradictions between files and allow users to select specific passages.
 
-Before tagging each milestone, run `npm test`, `npm run smoke`, `npm run evaluate` and `npm run eval:adapter` and exercise chat, stop, file Q&A and backup restore in a browser. Update this file with what changed and what remains. Never commit a chat export, credentials, scratch candidates or base model weights.
+Before tagging each milestone, run `npm test`, `npm run smoke`, `npm run evaluate`, `npm run eval:adapter` and `npm run eval:full` and exercise chat, stop, file Q&A and backup restore in a browser. Update this file with what changed and what remains. Never commit a chat export, credentials, scratch candidates or base model weights.

@@ -1,6 +1,6 @@
 {
   "name": "psycho-local",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,6 +8,10 @@
   },
   "scripts": {
     "start": "node server.js",
+    "model:full": "node install-full.js",
+    "model:source": "node training/source.js",
+    "build:full": "python3 training/full.py",
+    "eval:full": "node eval/full.js",
     "model:large": "node install-large.js",
     "train": "python3 training/train.py",
     "eval:adapter": "node eval/adapter.js",

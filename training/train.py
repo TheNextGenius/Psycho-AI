@@ -37,8 +37,7 @@ def pack(rows):
     return tokens, positions, branches, len(prefix), supervised, np.array(labels)
 
 
-def frozen_features(rows):
-    tokens, positions, branches, shared, supervised, labels = pack(rows)
+def quantized_weights():
     reader = gguf.GGUFReader(BASE)
     tensors = {t.name: t for t in reader.tensors}
 
@@ -46,6 +45,13 @@ def frozen_features(rows):
         t = tensors[name + '.weight']
         return gguf.dequantize(t.data, t.tensor_type)
 
+    return weight
+
+
+def frozen_features(rows, weight=None):
+    tokens, positions, branches, shared, supervised, labels = pack(rows)
+    if weight is None:
+        weight = quantized_weights()
     embedding = weight('token_embd')
     x = embedding[tokens]
     angle = np.outer(positions, 1e6 ** (-np.arange(64) / 64)).astype('f')
@@ -111,9 +117,9 @@ def export(path, a, b):
     writer.close()
 
 
-def train(examples, name, end):
+def train(examples, name, end, weight=None, other_person=-6):
     """Fit a small low-rank residual for self-identification and stopping."""
-    inputs, residual, head, ids = frozen_features(examples)
+    inputs, residual, head, ids = frozen_features(examples, weight)
     # Each example supplies teacher-forced features. Request a logit increase
     # for the name and end-of-turn tokens. Other positions anchor the fit to
     # zero change. Longer introductions provide a softer identity target.
@@ -128,7 +134,7 @@ def train(examples, name, end):
         elif row['intro']:
             desired[start, 0] = 22
         elif row['otherPerson']:
-            desired[start, 0] = -6
+            desired[start, 0] = other_person
         start = stop + 1
 
     # B maps the three changes back into hidden space. Constrain its response
